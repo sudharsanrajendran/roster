@@ -1,0 +1,8 @@
+# Files never uploaded by `vercel deploy` (Vercel builds from source)
+node_modules
+dist
+e2e
+*.local.json
+.env
+.env.*
+!.env.sample

@@ -5,3 +5,6 @@ dist/
 .env.*
 !.env.sample
 *.local.json
+
+# Vercel CLI link folder (local only)
+.vercel

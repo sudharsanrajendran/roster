@@ -1,7 +1,7 @@
 # Deployment guide – Universal Roster Automation
 
-> **Status: prepared, not deployed.** Nothing has been committed, pushed or deployed. Every step below
-> is to be run only after approval. Items marked **[VERIFY]** could not be checked on the development
+> **Status: test deployment live on Vercel, sign-in off, fictional data only** (section 6, option C).
+> The production setup (sign-in + persistent storage) is still to be done; run those steps only after approval. Items marked **[VERIFY]** could not be checked on the development
 > machine; items marked **[REVIEW REQUIRED]** need a decision or a security/compliance review.
 
 ## 1. What the application is
@@ -19,7 +19,8 @@ calls from the origins in `NOC_CORS_ORIGINS`.
 
 **Frontend → Vercel.** It is a static Vite build; `frontend/vercel.json` is ready.
 
-**Backend → not Vercel.** Vercel Functions do not fit this API:
+**Backend → Vercel for testing only.** It runs there (section 6, option C), but Vercel Functions do not
+fit this API for real use:
 
 * uploads are stored by one request and read by later requests (analyse → approve → download); Vercel
   function instances do not share a disk, so files would disappear between steps;
@@ -218,6 +219,46 @@ Do **not** also switch on App Service "Authentication" – sign-in is handled by
 4. Environment: `NOC_CORS_ORIGINS=https://<your-vercel-app>.vercel.app`, `NOC_AUTH_TENANT_ID`, `NOC_AUTH_AUDIENCE` (section 3).
 5. Health check path: `/api/health`. Deploy and open `https://<service>.onrender.com/api/health`.
 
+### Option C – Vercel (current test deployment; fictional data only)
+
+The backend runs as a Vercel Function (FastAPI preset). Current setup:
+
+| | Website | Backend |
+|---|---|---|
+| Vercel project | `roster-automation` | `roster-3lo7` |
+| Address | https://roster-automation-zeta.vercel.app | https://roster-3lo7.vercel.app |
+| Root Directory | `frontend` | `backend` |
+| Framework preset | Vite (Node 24.x) | FastAPI (Python 3.12 runtime) |
+| Environment (Production) | `VITE_API_URL=https://roster-3lo7.vercel.app` | see below |
+
+Backend environment variables (Vercel → `roster-3lo7` → Settings → Environment Variables):
+
+| Name | Value | Why |
+|---|---|---|
+| `NOC_DATA_DIR` | `/tmp/noc/data` | Only `/tmp` is writable on Vercel |
+| `NOC_UPLOAD_DIR` | `/tmp/noc/uploads` | 〃 |
+| `NOC_OUTPUT_DIR` | `/tmp/noc/outputs` | 〃 |
+| `NOC_CORS_ORIGINS` | `https://roster-automation-zeta.vercel.app` | Only the website may call the API |
+| `NOC_MAX_UPLOAD_MB` | `4` | Stays under Vercel's ~4.5 MB request limit [VERIFY current limit] |
+
+Both projects are connected to the GitHub repository: every push to `main` rebuilds both.
+Changing an environment variable needs a redeploy (Deployments → ⋯ → Redeploy, or `vercel redeploy <url>`).
+
+> When setting `/tmp/...` values with the Vercel CLI from Git Bash on Windows, set
+> `MSYS_NO_PATHCONV=1` first – otherwise Git Bash silently turns `/tmp/...` into a `C:/...` path and the
+> backend fails to start with `Read-only file system: '/var/task/C:'`.
+
+**Limits of this option** – fine for a demo, not for real rosters:
+
+* `/tmp` is per instance and temporary: uploads, generated files, history and saved matches can vanish
+  when the function goes idle, and a step can fail with "file not found" if Vercel routes it to another
+  instance – upload again in that case.
+* Uploads are limited to 4 MB per file.
+* **[REVIEW REQUIRED]** Sign-in is off (`NOC_AUTH_REQUIRED` is not set; the Docker image's `true` does not
+  apply on Vercel): anyone with the address can use it. Before real data: configure sign-in (section 3)
+  and move the backend to persistent storage (option A or B).
+* Python 3.12 on Vercel vs 3.14 in development: the live end-to-end test with fictional rosters passed.
+
 ## 7. Frontend deployment on Vercel
 
 **Dashboard:**
@@ -273,6 +314,8 @@ return page) uncached. `X-Frame-Options` is `SAMEORIGIN` because MSAL renews tok
 
 ## 9. Remaining manual steps and known limitations
 
+* **[REVIEW REQUIRED]** The current Vercel test deployment is open (no sign-in) and keeps data only temporarily –
+  fictional rosters only (section 6, option C).
 * **[REVIEW REQUIRED]** App registration in the CBTS tenant (section 3.1) and security review of the sign-in code before go-live.
 * **[VERIFY]** A real Microsoft sign-in has not been tested yet (needs the app registration). Tested so far:
   token checks with locally signed test tokens, and the sign-in screen and sign-in request in the browser.
