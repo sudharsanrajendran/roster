@@ -1,0 +1,12 @@
+# Runtime dependencies of the backend API (pinned: these versions are the ones tested).
+fastapi==0.168.1
+uvicorn[standard]==0.57.0
+python-multipart==0.0.34
+pandas==3.1.2
+openpyxl==3.1.5
+defusedxml==0.7.1
+lxml==6.2.1
+pydantic==2.14.4
+# Microsoft Entra ID sign-in (token validation)
+PyJWT[crypto]==2.15.1
+cryptography==51.0.1

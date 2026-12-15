@@ -1,0 +1,46 @@
+# ---- dependencies / build output -------------------------------------------------------------
+node_modules/
+frontend/dist/
+.vercel/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+coverage/
+.coverage
+htmlcov/
+
+# ---- secrets: never commit real environment files (templates are .env.sample) ----------------
+.env
+.env.*
+!.env.sample
+*.pem
+*.key
+*.pfx
+secrets.*
+
+# ---- employee data: uploaded rosters, generated workbooks, history, saved matches --------------
+backend/uploads/*
+backend/outputs/*
+backend/data/*
+!backend/uploads/.gitkeep
+!backend/outputs/.gitkeep
+!backend/data/.gitkeep
+*.xlsx
+*.xlsm
+*.xls
+~$*
+# screenshots / results of tests run on real rosters (they show employee names and numbers)
+docs/test-evidence/
+# local expected values for tests against real rosters (employee names / numbers)
+*.local.json
+
+# ---- editor / OS / logs ----------------------------------------------------------------------
+.vscode/
+.idea/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

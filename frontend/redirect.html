@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Signing in</title>
+  </head>
+  <body>
+    <p>Processing sign-in…</p>
+    <!-- Microsoft sign-in returns here (MSAL v5 redirect bridge); it hands the result back to the app. -->
+    <script type="module">
+      import { broadcastResponseToMainFrame } from '@azure/msal-browser/redirect-bridge';
+      broadcastResponseToMainFrame().catch((error) => console.error('Sign-in could not be completed:', error));
+    </script>
+  </body>
+</html>
