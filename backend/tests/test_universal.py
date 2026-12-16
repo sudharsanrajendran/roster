@@ -134,8 +134,8 @@ def test_B_aws_roster_detects_name_column_not_team_and_never_reads_phones(api, t
     # NX is not in the saved mapping: its time comes from the roster's own legend; it crosses midnight
     assert (codes["NX"]["type"], codes["NX"]["login"], codes["NX"]["logout"]) == ("shift", "22:00", "07:00")
     assert codes["NX"]["source"] == "roster legend" and codes["NX"]["next_day_logout"] is True
-    # saved 1S differs from the legend -> reported, saved mapping used
-    assert any(c["code"] == "1S" for c in run["detection"]["legend_conflicts"])
+    # saved 1S (06:30-15:30) agrees with the legend -> nothing to report
+    assert not any(c["code"] == "1S" for c in run["detection"]["legend_conflicts"])
     assert run["stats"]["employees_matched"] == 3 and run["can_approve"]
     # privacy: phone numbers never leave the server
     assert "9000000001" not in json.dumps(run)

@@ -288,7 +288,7 @@ export default function AutomationPage() {
           <FileDropzone
             kind="shift_roster"
             title="Upload Employee Shift Roster"
-            description="One or more team rosters (e.g. NOC, AWS, Zscaler): employee names with one shift code per day. Select several files at once or add them one by one (.xlsx, .xlsm, .xls)."
+            description="One or more team rosters (e.g. NOC, AWS, Security team): employee names with one shift code per day. Select several files at once or add them one by one (.xlsx, .xlsm, .xls)."
             extensions={['.xlsx', '.xlsm', '.xls']}
             file={w.roster}
             onChange={(f) => w.setFile('shift_roster', f)}

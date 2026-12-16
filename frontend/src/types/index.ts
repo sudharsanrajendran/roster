@@ -143,7 +143,7 @@ export interface Analysis {
   rosterdata: RosterDataInfo;
 }
 
-export type MatchStatus = 'matched' | 'manual' | 'saved' | 'suggested' | 'ambiguous' | 'not_found' | 'ignored';
+export type MatchStatus = 'matched' | 'manual' | 'saved' | 'general' | 'suggested' | 'ambiguous' | 'not_found' | 'ignored';
 export interface Candidate {
   employee_key: string;
   employee_no: string;
@@ -322,6 +322,7 @@ export interface SettingsResponse {
     output_retention_days: number;
     default_allow_row_insertion: boolean;
     auto_insert_rows: boolean;
+    general_shift_unrostered: boolean;
     next_day_logout_rule: 'crosses_midnight' | 'codes';
     night_shift_codes: string[];
     next_day_logout_value: string;

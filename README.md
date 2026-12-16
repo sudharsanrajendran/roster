@@ -118,7 +118,7 @@ Optional environment variables: `NOC_UPLOAD_DIR`, `NOC_OUTPUT_DIR`, `NOC_DATA_DI
 | Weekly Off 1-3 | full weekday names, only the weekday(s) that are off inside that date range |
 | Other employees | rows, values, styles and row heights unchanged |
 
-Seeded shift times (editable on *Shift Mapping*): **1S 06:00–15:30 · 2S 13:30–22:30 · 3S 21:30–07:00 (next day)**.
+Seeded shift times (editable on *Shift Mapping*): **1S 06:30–15:30 · 2S 13:30–22:30 · 3S 21:30–07:00 (next day)**.
 A shift code without times blocks the employee instead of guessing.
 
 ### How date ranges are calculated

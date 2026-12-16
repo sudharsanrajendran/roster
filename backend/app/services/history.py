@@ -78,6 +78,8 @@ def load_settings() -> dict[str, Any]:
               # one-click automation: insert the extra rows a shift change needs (only when the workbook
               # passes the insertion safety check; the user still approves the preview first)
               "auto_insert_rows": True,
+              # RosterData employees who are in none of the uploaded rosters get the general shift (2S)
+              "general_shift_unrostered": True,
               # business rules (company specific, editable on the Settings page)
               "next_day_logout_rule": "crosses_midnight",
               "night_shift_codes": list(settings.night_shift_codes),
@@ -117,7 +119,7 @@ def save_settings(new: dict[str, Any]) -> dict[str, Any]:
                 errors.append(f"{key} must be between {lo} and {hi}")
             else:
                 cur[key] = v
-    for key in ("default_allow_row_insertion", "auto_insert_rows"):
+    for key in ("default_allow_row_insertion", "auto_insert_rows", "general_shift_unrostered"):
         if key in new:
             cur[key] = bool(new[key])
     if "next_day_logout_rule" in new:

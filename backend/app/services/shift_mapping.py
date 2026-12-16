@@ -40,7 +40,7 @@ BUILTIN_TYPES: dict[str, str] = {
 # Seed values. The three shift timings were supplied by the business owner for this deployment and
 # can be changed at any time on the Shift Mapping page.
 DEFAULT_CODES: list[dict[str, Any]] = [
-    {"code": "1S", "type": "shift", "login": "06:00", "logout": "15:30", "description": "Morning shift"},
+    {"code": "1S", "type": "shift", "login": "06:30", "logout": "15:30", "description": "Morning shift"},
     {"code": "2S", "type": "shift", "login": "13:30", "logout": "22:30", "description": "General / afternoon shift"},
     {"code": "3S", "type": "shift", "login": "21:30", "logout": "07:00", "description": "Night shift (next-day logout)"},
     {"code": "WO", "type": "weekly_off", "login": None, "logout": None, "description": "Weekly off"},

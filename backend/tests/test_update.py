@@ -118,7 +118,7 @@ def test_only_roster_employees_are_updated(api, standard_files, tmp_path):
     assert (a[0]["From Date *"], a[0]["To Date *"], a[0]["LoginTime"], a[0]["LogoutTime"]) == \
            ("01/01/2027", "23/01/2027", "13:30", "22:30")
     assert (a[1]["From Date *"], a[1]["To Date *"], a[1]["LoginTime"], a[1]["LogoutTime"]) == \
-           ("24/01/2027", "31/01/2027", "06:00", "15:30")
+           ("24/01/2027", "31/01/2027", "06:30", "15:30")
     assert [a[0][f"Weekly Off{i}"] for i in (1, 2, 3)] == ["Friday", "Saturday", None]
     assert a[0]["Employee No *"] == "101" and a[1]["Employee No *"] == "101"
     assert {r["Login Office Location"] for r in a} == {"DLF - Porur"}
@@ -182,7 +182,7 @@ def test_shift_changes_are_handled_per_date_range(api, standard_files, tmp_path)
     got = [(r["From Date *"][:2], r["To Date *"][:2], r["LoginTime"], r["NextDayLogout(Y/N)"],
             [r[f"Weekly Off{i}"] for i in (1, 2)]) for r in carol]
     assert got == [("01", "04", "13:30", None, ["Sunday", "Monday"]),
-                   ("05", "23", "06:00", None, ["Friday", "Saturday"]),
+                   ("05", "23", "06:30", None, ["Friday", "Saturday"]),
                    ("24", "31", "21:30", "Y", ["Friday", "Saturday"])]
 
 
@@ -454,3 +454,31 @@ def test_validator_catches_tampering(built, label, mutate, expected):
 def test_validator_catches_data_in_unexpected_row(built):
     rep = tamper(built, lambda ws, wb: ws.cell(ws.max_row + 3, 2).__setattr__("value", "Ghost Employee"))
     assert "titles" in failed(rep)
+
+
+# ------------------------------------------------------------------------------------ general shift
+def test_employees_in_no_roster_get_general_shift_2s(api, standard_files, tmp_path):
+    from app.services import history
+    history.save_settings({"general_shift_unrostered": True})
+    roster, template = standard_files
+    pv, resp = run(api, roster, template)
+    general = {e["employee_name"]: e for e in pv["plan"]["employees"] if e["match_status"] == "general"}
+    # Zed Zebra (roster) is not in RosterData; these four RosterData employees are in no roster
+    assert set(general) == {"Xavier Xander", "Yolanda Yates", "Walter White", "Victor Vale"}
+    assert pv["plan"]["summary"]["general_shift"] == 4 and pv["plan"]["summary"]["matched"] == 4
+    assert pv["dry_run_validation"]["passed"], pv["dry_run_validation"]
+    rows = by_name(download(api, resp, tmp_path))
+    for name in general:
+        (r,) = rows[name]
+        assert (r["From Date *"], r["To Date *"]) == ("01/01/2027", "31/01/2027")
+        assert (r["LoginTime"], r["LogoutTime"]) == ("13:30", "22:30")
+        assert {r["Weekly Off1"], r["Weekly Off2"]} == {"Saturday", "Sunday"} and r["Weekly Off3"] is None
+        assert r["NextDayLogout(Y/N)"] is None
+
+
+def test_general_shift_can_be_switched_off(api, standard_files):
+    roster, template = standard_files
+    api.upload(roster, template)
+    pv = api.preview(allow_row_insertion=True)
+    assert pv["plan"]["summary"]["general_shift"] == 0
+    assert all(e["match_status"] != "general" for e in pv["plan"]["employees"])
