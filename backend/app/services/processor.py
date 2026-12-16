@@ -10,7 +10,7 @@ from typing import Any
 
 from ..config import AppError, settings
 from ..models.schemas import AnalyzeRequest, AutoRunRequest, ProcessRequest
-from ..utils.files import delete_upload, new_id
+from ..utils.files import new_id
 from ..utils.normalize import norm_name
 from . import employee_mappings, history
 from ..models.schemas import PreviewRequest
@@ -137,10 +137,8 @@ def process(req: ProcessRequest) -> dict[str, Any]:
                         "backup_file_id": out_id, "rows_written": summary["total_records_processed"],
                         "validation_errors": summary["validation_errors"],
                         "validation_warnings": summary["validation_warnings"]})
-    if ok:  # clean up the temporary uploads once the result exists
-        for fid in dict.fromkeys([req.roster_file_id, *(req.roster_file_ids or [])]):
-            delete_upload(fid)
-        delete_upload(req.roster_data_file_id)
+    # the uploads are kept (the browser keeps using them until the page is refreshed); they expire after
+    # the upload TTL or are removed when the user removes / replaces the file
     return {
         "success": ok, "file_id": out_id if ok else None, "filename": out_name if ok else None,
         "summary": summary, "validation": report.to_api(), "skipped": skipped,

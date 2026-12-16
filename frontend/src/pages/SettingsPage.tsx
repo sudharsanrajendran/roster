@@ -246,7 +246,7 @@ export default function SettingsPage() {
                   <TextField
                     type="number" label="Keep uploaded files for (hours)" value={form.upload_ttl_hours}
                     onChange={(e) => setForm({ ...form, upload_ttl_hours: Math.max(1, Number(e.target.value) || 1) })}
-                    helperText="Temporary uploads are always deleted after a successful update."
+                    helperText="Uploads stay available until you refresh the page; on the server they are deleted after this time."
                   />
                   <TextField
                     type="number" label="Keep generated files and backups for (days)" value={form.output_retention_days}

@@ -114,13 +114,8 @@ export default function AutomationPage() {
 
   const canStart = w.bothUploaded && phase !== 'running' && phase !== 'generating';
 
-  // reset the run when the user replaces or removes a file (not when a finished run clears the uploads)
-  const keepResult = useRef(false);
+  // reset the run when the user replaces or removes a file
   useEffect(() => {
-    if (keepResult.current) {
-      if (!w.roster && !w.rosterData) keepResult.current = false;
-      return;
-    }
     setRun(null);
     setIgnored({});
     setChoice({});
@@ -226,11 +221,8 @@ export default function AutomationPage() {
       });
       setResult(res);
       if (res.success) {
+        // the uploads stay available until the page is refreshed (other pages keep working)
         setPhase('done');
-        // the server deletes the temporary uploads after a successful run
-        keepResult.current = true;
-        w.clearRosters();
-        w.setFile('roster_data', null);
       } else setPhase('failed');
     } catch (e) {
       setError(errorMessage(e));

@@ -73,7 +73,7 @@ export default function UploadPage() {
         )}
         <Alert severity="info" variant="outlined" sx={{ mt: 2 }}>
           Uploaded files are stored temporarily on the server (not publicly accessible), are never executed (macros are ignored) and
-          are deleted after a successful update. The original RosterData file is never overwritten – a separate output file is created.
+          stay available until you refresh the page (then they expire on the server). The original RosterData file is never overwritten – a separate output file is created.
         </Alert>
       </Box>
     </>

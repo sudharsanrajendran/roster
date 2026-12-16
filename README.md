@@ -20,7 +20,7 @@ noc-roster-automation/
 ├── backend/
 │   ├── requirements.txt
 │   ├── pytest.ini
-│   ├── uploads/                  temporary uploads (private, never served; deleted after a successful update)
+│   ├── uploads/                  temporary uploads (private, never served; kept until the browser page is refreshed, then expire after the TTL)
 │   ├── outputs/                  generated workbooks (+ outputs/backups/ = backup of every original RosterData)
 │   ├── data/                     shift mapping, settings and processing history (JSON)
 │   ├── tests/                    95 automated tests (pytest)
@@ -169,7 +169,7 @@ Interactive documentation: `http://localhost:8000/docs`.
   macros/ActiveX are never executed; files get random server-side names and sanitised display names;
 * `uploads/` and `outputs/` are not exposed as static folders – downloads go only through `/api/download/{file_id}` for ids of
   generated files (uploads cannot be downloaded); ids are validated (32 hex chars) so no path can be injected;
-* temporary uploads are deleted after a successful update and expire after the configured TTL; generated files and backups are
+* temporary uploads stay usable until the browser page is refreshed and expire after the configured TTL; generated files and backups are
   retained for the configured number of days.
 
 ## 8. Tests

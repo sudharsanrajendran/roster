@@ -31,12 +31,13 @@ interface Persisted {
   allowInsertion: boolean;
 }
 
+/** Uploads live only in memory: a page refresh starts a clean workflow (older versions kept them in
+ *  sessionStorage, which is cleared here). */
 function loadPersisted(): Persisted {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
-    if (raw) return { ...emptyPersisted(), ...(JSON.parse(raw) as Partial<Persisted>) };
+    sessionStorage.removeItem(STORAGE_KEY);
   } catch {
-    /* ignore corrupt storage */
+    /* storage unavailable */
   }
   return emptyPersisted();
 }
@@ -127,18 +128,6 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
   const [processError, setProcessError] = useState<string | null>(null);
   const [result, setResult] = useState<ProcessResult | null>(null);
   const [historyVersion, setHistoryVersion] = useState(0);
-
-  // persist what must survive a page refresh
-  useEffect(() => {
-    const data: Persisted = {
-      roster, extraRosters, rosterData, rosterOverrides, rosterDataOverride, manualMatches, allowInsertion,
-    };
-    try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch {
-      /* storage unavailable */
-    }
-  }, [roster, extraRosters, rosterData, rosterOverrides, rosterDataOverride, manualMatches, allowInsertion]);
 
   const bothUploaded = !!roster && !!rosterData;
 
@@ -320,15 +309,8 @@ export function WorkflowProvider({ children }: { children: ReactNode }) {
       setResult(res);
       setHistoryVersion((v) => v + 1);
       if (res.success) {
-        // the server removed the temporary uploads after a successful run
-        clearRosters();
-        setRosterData(null);
-        setAnalysis(null);
-        setMatching(null);
+        // the uploads stay available until the page is refreshed; the preview is rebuilt on demand
         setPreview(null);
-        setManualMatches({});
-        setRosterOverrides({});
-        setRosterDataOverrideState(undefined);
         setSelectedKeys(null);
       }
     } catch (e) {

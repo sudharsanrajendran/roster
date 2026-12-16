@@ -378,7 +378,7 @@ def test_history_download_backup_and_cleanup(api, standard_files):
     assert "RosterData_Updated.xlsx" in r.headers["content-disposition"]
     assert (settings.backup_dir / f"{body['file_id']}_original.xlsx").exists()      # backup of the original
     assert sha(settings.backup_dir / f"{body['file_id']}_original.xlsx") == sha(template)
-    assert not list(settings.upload_dir.iterdir())                                  # temp uploads cleaned up
+    assert len([p for p in settings.upload_dir.iterdir() if p.suffix == ".xlsx"]) == 2   # uploads kept for reuse
     assert api.c.get("/api/download/" + "0" * 32).status_code == 404
 
 
