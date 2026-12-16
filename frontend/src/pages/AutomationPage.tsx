@@ -40,6 +40,7 @@ import SkipIcon from '@mui/icons-material/RemoveCircleOutline';
 import FileDropzone from '../components/FileDropzone';
 import { ErrorAlert, ShiftChip } from '../components/common';
 import { useWorkflow } from '../hooks/useWorkflow';
+import { usePageMemory } from '../hooks/usePageMemory';
 import { api, errorMessage, errorStatus } from '../services/api';
 import { fmtDate } from '../services/format';
 import type { AutoRunResponse, AutoStep, ProcessResult, ReviewItem, StepStatus } from '../types';
@@ -101,28 +102,36 @@ function Metric({ label, value, color, testId }: { label: string; value: string 
 
 export default function AutomationPage() {
   const w = useWorkflow();
-  const [run, setRun] = useState<AutoRunResponse | null>(null);
-  const [phase, setPhase] = useState<Phase>('idle');
-  const [error, setError] = useState<string | null>(null);
+  // kept while the user visits other menus (until the page is refreshed)
+  const [run, setRun] = usePageMemory<AutoRunResponse | null>('auto.run', null);
+  const [phase, setPhase] = usePageMemory<Phase>('auto.phase', 'idle');
+  const [error, setError] = usePageMemory<string | null>('auto.error', null);
   const [tick, setTick] = useState(0);
-  const [ignored, setIgnored] = useState<Record<string, string>>({});
-  const [choice, setChoice] = useState<Record<string, string>>({});
-  const [result, setResult] = useState<ProcessResult | null>(null);
+  const [ignored, setIgnored] = usePageMemory<Record<string, string>>('auto.ignored', {});
+  const [choice, setChoice] = usePageMemory<Record<string, string>>('auto.choice', {});
+  const [result, setResult] = usePageMemory<ProcessResult | null>('auto.result', null);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = usePageMemory<string | null>('auto.notice', null);
+  const [filesKey, setFilesKey] = usePageMemory<string | null>('auto.files', null);
   const timer = useRef<number | null>(null);
 
   const canStart = w.bothUploaded && phase !== 'running' && phase !== 'generating';
 
-  // reset the run when the user replaces or removes a file
+  // reset the run when the user replaces or removes a file (not when coming back from another menu)
+  const currentFiles = [w.roster?.file_id, w.rosterData?.file_id, ...w.extraRosters.map((f) => f.file_id)].join(',');
   useEffect(() => {
+    if (filesKey === currentFiles) return;
+    setFilesKey(currentFiles);
+    if (filesKey === null) return;     // first visit in this browser session: nothing to reset
     setRun(null);
     setIgnored({});
     setChoice({});
     setResult(null);
+    setError(null);
+    setNotice(null);
     setPhase('idle');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [w.roster?.file_id, w.rosterData?.file_id, w.extraRosters.map((f) => f.file_id).join(',')]);
+  }, [currentFiles]);
 
   useEffect(() => () => {
     if (timer.current) window.clearInterval(timer.current);
