@@ -1,18 +1,20 @@
 import { createTheme } from '@mui/material/styles';
 
-/** Professional blue / white / grey theme (AWS console / Microsoft 365 admin centre inspired). */
+/** CBTS green / white / grey theme. The green is sampled from the CBTS logo - not yet checked against
+ *  the official CBTS design system values [VERIFY]. */
+export const BRAND_GREEN = '#005139';
 export const theme = createTheme({
   palette: {
     mode: 'light',
-    primary: { main: '#0b5cab', dark: '#08407a', light: '#3b82c8', contrastText: '#fff' },
-    secondary: { main: '#475569' },
-    success: { main: '#1b7f4b' },
+    primary: { main: BRAND_GREEN, dark: '#003a28', light: '#2e7a5e', contrastText: '#fff' },
+    secondary: { main: '#4a5a52' },
+    success: { main: '#2e8540' },
     warning: { main: '#b26a00' },
     error: { main: '#c62828' },
     info: { main: '#0277bd' },
-    background: { default: '#f3f6fa', paper: '#ffffff' },
-    text: { primary: '#1f2937', secondary: '#5b6779' },
-    divider: '#e2e8f0',
+    background: { default: '#f3f7f5', paper: '#ffffff' },
+    text: { primary: '#1d2b25', secondary: '#56665e' },
+    divider: '#dde6e1',
   },
   shape: { borderRadius: 8 },
   typography: {
@@ -26,11 +28,11 @@ export const theme = createTheme({
   components: {
     MuiCard: {
       defaultProps: { variant: 'outlined' },
-      styleOverrides: { root: { borderColor: '#e2e8f0', boxShadow: '0 1px 2px rgba(15,23,42,0.04)' } },
+      styleOverrides: { root: { borderColor: '#dde6e1', boxShadow: '0 1px 2px rgba(0,40,28,0.05)' } },
     },
     MuiTableCell: {
       styleOverrides: {
-        head: { backgroundColor: '#f1f5f9', fontWeight: 600, color: '#334155', whiteSpace: 'nowrap' },
+        head: { backgroundColor: '#edf3f0', fontWeight: 600, color: '#2f4038', whiteSpace: 'nowrap' },
       },
     },
     MuiButton: { defaultProps: { disableElevation: true } },

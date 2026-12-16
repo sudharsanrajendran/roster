@@ -14,7 +14,7 @@ import { useWorkflow } from '../hooks/useWorkflow';
 import { useHistory } from '../hooks/useHistory';
 import { fmtDateTime } from '../services/format';
 
-const COLORS = { green: '#2e7d32', amber: '#ed8c00', red: '#c62828', blue: '#0b5cab', grey: '#9aa5b4', teal: '#00838f' };
+const COLORS = { green: '#2e7d32', amber: '#ed8c00', red: '#c62828', brand: '#005139', grey: '#9aa5b4', teal: '#00838f' };
 
 export default function DashboardPage() {
   const { analysis, matching, preview, result, roster, rosterData } = useWorkflow();
@@ -135,7 +135,7 @@ export default function DashboardPage() {
                     <XAxis dataKey="code" />
                     <YAxis allowDecimals={false} />
                     <Tooltip />
-                    <Bar dataKey="days" name="Days" fill={COLORS.blue} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="days" name="Days" fill={COLORS.brand} radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </Box>
@@ -160,7 +160,7 @@ export default function DashboardPage() {
                     <Tooltip />
                     <Legend />
                     <Bar dataKey="Matched" fill={COLORS.grey} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                    <Bar dataKey="Updated" fill={COLORS.blue} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="Updated" fill={COLORS.brand} radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </Box>

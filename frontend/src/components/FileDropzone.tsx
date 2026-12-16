@@ -109,7 +109,7 @@ export default function FileDropzone({
           onDrop={onDrop}
           sx={{
             border: '2px dashed', borderColor: drag ? 'primary.main' : 'divider', borderRadius: 2, p: 3,
-            textAlign: 'center', cursor: busy ? 'progress' : 'pointer', bgcolor: drag ? 'rgba(11,92,171,0.06)' : '#fafbfd',
+            textAlign: 'center', cursor: busy ? 'progress' : 'pointer', bgcolor: drag ? 'rgba(0,81,57,0.06)' : '#fafbfd',
             transition: 'all .15s', '&:hover': { borderColor: 'primary.light' },
           }}
         >
