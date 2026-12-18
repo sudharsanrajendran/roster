@@ -16,6 +16,7 @@ Rules (never inventing dates):
 4. A new row is only needed when the shift changes: consecutive blocks of the *same* shift (split by
    leave, holidays, blank cells or a changed weekly-off day) are combined into one range. The days inside
    it that differ from what the row states are kept as ``exceptions`` and reported, never hidden.
+5. A shift worked on one single day only gets its own one-day row, without the weekly offs around it.
 """
 from __future__ import annotations
 
@@ -125,6 +126,14 @@ def segment(days: list[Day]) -> Segmentation:
             prev["parts"] += 1
         else:
             merged.append({**r, "parts": 1})
+
+    # a shift worked on one single day (off / leave days around it) is its own one-day row: the
+    # weekly offs next to it are not attached, e.g. "WO 3S WO WO 2S..." -> 02/01-02/01 3S
+    for r in merged:
+        work_idx = [x for x in range(r["s"], r["e"] + 1) if days[x].kind == "shift"]
+        if len(work_idx) == 1:
+            r["s"] = r["e"] = work_idx[0]
+            r["off"] = set()
 
     covered = [False] * n
     ranges: list[DateRange] = []

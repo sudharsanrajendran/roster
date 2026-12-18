@@ -273,3 +273,19 @@ def test_api_requires_mapping_when_headers_unrecognised(api, tmp_path):
     cols = {"employee_no": 1, "employee_name": 2, "from_date": 3, "to_date": 3}
     a2 = api.analyze(rosterdata_mapping={"sheet": "Sheet", "header_row": 1, "columns": cols})
     assert not a2["rosterdata"]["needs_mapping"]
+
+
+def test_single_working_day_gets_its_own_one_day_row():
+    # Jan 2027 lines shaped like the team roster (fictional): a lone 3S on the 2nd between weekly offs
+    s = seg("WO 3S WO WO 2S*5 WO WO 2S*5 WO WO 2S*5 WO WO HL 1S*5")
+    assert [(r[0], r[1], r[2]) for r in fmt(s)] == [("3S", "01-02", "01-02"), ("2S", "01-05", "01-25"),
+                                                    ("1S", "01-27", "01-31")]
+    assert s.ranges[0].weekly_off == []
+    assert {x.d.day for x in s.uncovered} >= {1, 3, 4}
+    # a lone 2S on the 1st, then CO and weekly offs before 1S starts
+    m = seg("2S CO WO WO 1S*5 WO WO 1S*5 WO WO 1S*5 WO WO 1S*6")
+    assert [(r[0], r[1], r[2]) for r in fmt(m)][0] == ("2S", "01-01", "01-01")
+    assert [r.shift for r in m.ranges] == ["2S", "1S"]
+    # the same shift continuing after the weekly offs is not a single day: it stays in one row
+    p = seg("WO 2S WO WO 2S*5 WO WO 2S*5 WO WO 2S*5 WO WO 2S*6")
+    assert [r.shift for r in p.ranges] == ["2S"] and p.ranges[0].start <= date(2027, 1, 2)

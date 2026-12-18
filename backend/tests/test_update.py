@@ -455,3 +455,19 @@ def test_validator_catches_data_in_unexpected_row(built):
     rep = tamper(built, lambda ws, wb: ws.cell(ws.max_row + 3, 2).__setattr__("value", "Ghost Employee"))
     assert "titles" in failed(rep)
 
+
+
+def test_single_working_day_row_in_the_output(api, tmp_path):
+    roster = build_roster(tmp_path / "r.xlsx", {
+        "Test Nila": "WO 3S WO WO 2S*5 WO WO 2S*5 WO WO 2S*5 WO WO HL 1S*5",
+        "Test Mani": "2S CO WO WO 1S*5 WO WO 1S*5 WO WO 1S*5 WO WO 1S*6"})
+    template = build_template(tmp_path / "t.xlsx", [("1", "Test Nila"), ("2", "Test Mani")])
+    _, resp = run(api, roster, template)
+    assert resp.json()["validation"]["passed"]
+    rows = by_name(download(api, resp, tmp_path))
+    n, m = rows["Test Nila"], rows["Test Mani"]
+    assert (n[0]["From Date *"], n[0]["To Date *"], n[0]["LoginTime"], n[0]["NextDayLogout(Y/N)"],
+            n[0]["Weekly Off1"]) == ("02/01/2027", "02/01/2027", "22:00", "Y", None)
+    assert [(r["From Date *"][:2], r["To Date *"][:2]) for r in n[1:]] == [("05", "25"), ("27", "31")]
+    assert (m[0]["From Date *"], m[0]["To Date *"], m[0]["LoginTime"]) == ("01/01/2027", "01/01/2027", "13:30")
+    assert len(m) == 2 and m[1]["LoginTime"] == "06:30"
