@@ -101,9 +101,9 @@ def test_only_roster_employees_are_updated(api, standard_files, tmp_path):
     pv, resp = run(api, roster, template)
     out = download(api, resp, tmp_path)
     body = resp.json()
-    # Alice 2 rows, Bob 1, Carol 3 (shift changes 2S -> 1S -> 3S), Dave 1 (leave inside the same shift: no extra row)
-    assert body["summary"]["employees_updated"] == 4 and body["summary"]["rows_inserted"] == 3
-    assert body["summary"]["total_records_processed"] == 7 and body["summary"]["validation_errors"] == 0
+    # one row per block of working days: Alice 5, Bob 1 (works every day), Carol 6, Dave 6 (WO / CL / H cut rows)
+    assert body["summary"]["employees_updated"] == 4 and body["summary"]["rows_inserted"] == 14
+    assert body["summary"]["total_records_processed"] == 18 and body["summary"]["validation_errors"] == 0
     rows = by_name(out)
     orig = by_name(template)
     # people who are not on the roster: every cell identical
@@ -112,15 +112,13 @@ def test_only_roster_employees_are_updated(api, standard_files, tmp_path):
                [{k: v for k, v in r.items() if k != "_row"} for r in orig[name]]
     # Zed Zebra is on the roster but not in RosterData: nothing was created for him
     assert "Zed Zebra" not in rows
-    # no duplicate employee records: Alice has exactly 2 rows (2 shift ranges), Bob 1
-    assert len(rows["Alice Archer"]) == 2 and len(rows["Bob Baker"]) == 1 and len(rows["Carol Clark"]) == 3 and len(rows["Dave Dunn"]) == 1
+    assert len(rows["Alice Archer"]) == 5 and len(rows["Bob Baker"]) == 1 and len(rows["Carol Clark"]) == 6 and len(rows["Dave Dunn"]) == 6
     a = rows["Alice Archer"]
-    assert (a[0]["From Date *"], a[0]["To Date *"], a[0]["LoginTime"], a[0]["LogoutTime"]) == \
-           ("01/01/2027", "23/01/2027", "13:30", "22:30")
-    assert (a[1]["From Date *"], a[1]["To Date *"], a[1]["LoginTime"], a[1]["LogoutTime"]) == \
-           ("24/01/2027", "31/01/2027", "06:30", "15:30")
-    assert [a[0][f"Weekly Off{i}"] for i in (1, 2, 3)] == ["Friday", "Saturday", None]
-    assert a[0]["Employee No *"] == "101" and a[1]["Employee No *"] == "101"
+    assert [(r["From Date *"][:2], r["To Date *"][:2], r["LoginTime"], r["LogoutTime"]) for r in a] == [
+        ("03", "07", "13:30", "22:30"), ("10", "14", "13:30", "22:30"), ("17", "21", "13:30", "22:30"),
+        ("24", "28", "06:30", "15:30"), ("31", "31", "06:30", "15:30")]
+    assert all(r[f"Weekly Off{i}"] is None for r in a for i in (1, 2, 3))     # weekly offs are not calculated
+    assert {r["Employee No *"] for r in a} == {"101"}
     assert {r["Login Office Location"] for r in a} == {"DLF - Porur"}
     b = rows["Bob Baker"][0]
     assert (b["LoginTime"], b["LogoutTime"], b["NextDayLogout(Y/N)"]) == ("22:00", "07:00", "Y")
@@ -133,12 +131,13 @@ def test_only_roster_employees_are_updated(api, standard_files, tmp_path):
         assert spans[0][0] >= datetime(2027, 1, 1) and spans[-1][1] <= datetime(2027, 1, 31)
 
 
-def test_leave_inside_the_same_shift_does_not_add_a_row(api, standard_files, tmp_path):
+def test_leave_holiday_and_weekly_off_days_are_cut_out(api, standard_files, tmp_path):
     roster, template = standard_files
     _, resp = run(api, roster, template)
     rows = by_name(download(api, resp, tmp_path))["Dave Dunn"]
-    spans = [(r["From Date *"], r["To Date *"]) for r in rows]
-    assert spans == [("02/01/2027", "31/01/2027")]      # 01/01 = H stays outside; 11/01 = CL kept in the 2S row
+    spans = [(r["From Date *"][:2], r["To Date *"][:2]) for r in rows]
+    # 01 = H, 02 = WO, 11 = CL and every WO day are never inside a row
+    assert spans == [("03", "07"), ("10", "10"), ("12", "14"), ("17", "21"), ("24", "28"), ("31", "31")]
 
 
 def test_business_rules_section_20(api, tmp_path):
@@ -181,9 +180,9 @@ def test_shift_changes_are_handled_per_date_range(api, standard_files, tmp_path)
     carol = by_name(download(api, resp, tmp_path))["Carol Clark"]
     got = [(r["From Date *"][:2], r["To Date *"][:2], r["LoginTime"], r["NextDayLogout(Y/N)"],
             [r[f"Weekly Off{i}"] for i in (1, 2)]) for r in carol]
-    assert got == [("01", "04", "13:30", None, ["Sunday", "Monday"]),
-                   ("05", "23", "06:30", None, ["Friday", "Saturday"]),
-                   ("24", "31", "22:00", "Y", ["Friday", "Saturday"])]
+    assert got == [("01", "02", "13:30", None, [None, None]), ("05", "07", "06:30", None, [None, None]),
+                   ("10", "14", "06:30", None, [None, None]), ("17", "21", "06:30", None, [None, None]),
+                   ("24", "28", "22:00", "Y", [None, None]), ("31", "31", "22:00", "Y", [None, None])]
 
 
 # ------------------------------------------------------------------------------------ formatting
@@ -223,7 +222,7 @@ def test_original_formatting_is_preserved(api, standard_files, tmp_path):
     assert b.row_dimensions[bob_row].height == 22
     # inserted rows take the style of the employee's own row (striped fill of Alice's row neighbour logic)
     alice_rows = [r for r in range(3, b.max_row + 1) if b.cell(r, 2).value == "Alice Archer"]
-    assert len(alice_rows) == 2
+    assert len(alice_rows) == 5
     for c in range(1, 15):
         assert copy(b.cell(alice_rows[1], c).fill) == copy(b.cell(alice_rows[0], c).fill)
         assert b.cell(alice_rows[1], c).number_format == b.cell(alice_rows[0], c).number_format
@@ -243,12 +242,13 @@ def test_date_cells_stay_real_dates_when_template_uses_them(api, tmp_path):
     assert ws["G3"].value == time(22, 0) and ws["H3"].value == time(7, 0) and ws["G3"].number_format == "hh:mm"
 
 
-def test_weekday_names_follow_the_template_dropdown(api, tmp_path):
-    roster = build_roster(tmp_path / "r.xlsx", {"Bob Baker": PATTERNS["bob"]})
-    template = build_template(tmp_path / "t.xlsx", [("1", "Bob Baker")], weekday_dv="abbr")
+def test_weekly_off_columns_are_left_blank(api, tmp_path):
+    roster = build_roster(tmp_path / "r.xlsx", {"Bob Baker": PATTERNS["alice"]})
+    template = build_template(tmp_path / "t.xlsx", [("1", "Bob Baker")], weekday_dv="abbr",
+                              prefill={"Bob Baker": {"Weekly Off1": "Mon", "Weekly Off2": "Tue"}})
     _, resp = run(api, roster, template)
     ws = load_workbook(download(api, resp, tmp_path))["Sheet0"]
-    assert (ws["L3"].value, ws["M3"].value) == ("Fri", "Sat")
+    assert all(ws.cell(r, c).value is None for r in range(3, 8) for c in (12, 13, 14))
 
 
 def test_extra_template_columns_are_copied_to_inserted_rows(api, tmp_path):
@@ -265,12 +265,11 @@ def test_row_insertion_must_be_approved(api, standard_files):
     pv = api.preview(allow_row_insertion=False)
     st = {e["roster_name"]: e for e in pv["plan"]["employees"]}
     assert st["Bob Baker"]["status"] == "ready"                 # one range = one existing row
-    assert st["Dave Dunn"]["status"] == "ready"                 # same shift all month (with a leave day) = one row
-    for name in ("Alice Archer", "Carol Clark"):                 # their shift changes -> extra rows needed
+    for name in ("Alice Archer", "Carol Clark", "Dave Dunn"):    # several working blocks -> extra rows needed
         assert st[name]["status"] == "blocked" and "approve row insertion" in st[name]["blockers"][0]
     resp = api.process(preview=pv, allow_row_insertion=False)
     body = resp.json()
-    assert body["success"] and body["summary"]["employees_updated"] == 2 and body["summary"]["rows_inserted"] == 0
+    assert body["success"] and body["summary"]["employees_updated"] == 1 and body["summary"]["rows_inserted"] == 0
 
 
 def test_formulas_block_row_insertion(api, tmp_path):
@@ -298,7 +297,7 @@ def test_missing_time_mapping_blocks_only_those_employees(api, standard_files, t
     resp = api.process(preview=pv, allow_row_insertion=True)
     rows = by_name(download(api, resp, tmp_path))
     assert rows["Bob Baker"][0]["LoginTime"] is None and rows["Bob Baker"][0]["From Date *"] is None   # untouched
-    assert len(rows["Alice Archer"]) == 2
+    assert len(rows["Alice Archer"]) == 5
 
 
 def test_deselected_employees_are_not_touched(api, standard_files, tmp_path):
@@ -455,3 +454,34 @@ def test_validator_catches_data_in_unexpected_row(built):
     rep = tamper(built, lambda ws, wb: ws.cell(ws.max_row + 3, 2).__setattr__("value", "Ghost Employee"))
     assert "titles" in failed(rep)
 
+
+
+def test_roster_like_the_team_sheet_cuts_rows_at_every_off_leave_or_holiday_day(api, tmp_path):
+    """Jan 2027 lines shaped like the real team roster (fictional names): WO, HL, PL, CL, CO days never
+    get a row, a lone shift day is its own row, and a change of shift starts a new row."""
+    roster = build_roster(tmp_path / "r.xlsx", {
+        "Test Nila": "WO 3S WO WO 2S*5 WO WO 2S*5 WO WO 2S*5 WO WO HL 1S*5",
+        "Test Sathi": "HL WO WO PL 2S*3 PL WO WO 2S*5 WO WO 2S*5 WO WO 2S HL 2S*3 WO WO",
+        "Test Syedi": "3S WO WO 2S*5 WO WO 2S*4 CO WO WO 2S*5 WO WO 1S*4 CO WO WO",
+        "Test Vigna": "HL WO WO 1S*5 WO WO 1S*3 CL PL WO WO PL 1S*4 WO WO 3S*4 CO WO WO"})
+    template = build_template(tmp_path / "t.xlsx", [("1", "Test Nila"), ("2", "Test Sathi"),
+                                                      ("3", "Test Syedi"), ("4", "Test Vigna")])
+    _, resp = run(api, roster, template)
+    assert resp.json()["validation"]["passed"]
+    rows = by_name(download(api, resp, tmp_path))
+
+    def got(name):
+        return [(r["From Date *"][:2], r["To Date *"][:2], r["LoginTime"], r["NextDayLogout(Y/N)"],
+                 r["Weekly Off1"]) for r in rows[name]]
+
+    assert got("Test Nila") == [("02", "02", "22:00", "Y", None), ("05", "09", "13:30", None, None),
+                                ("12", "16", "13:30", None, None), ("19", "23", "13:30", None, None),
+                                ("27", "31", "06:30", None, None)]
+    assert got("Test Sathi") == [("05", "07", "13:30", None, None), ("11", "15", "13:30", None, None),
+                                 ("18", "22", "13:30", None, None), ("25", "25", "13:30", None, None),
+                                 ("27", "29", "13:30", None, None)]
+    assert got("Test Syedi") == [("01", "01", "22:00", "Y", None), ("04", "08", "13:30", None, None),
+                                 ("11", "14", "13:30", None, None), ("18", "22", "13:30", None, None),
+                                 ("25", "28", "06:30", None, None)]
+    assert got("Test Vigna") == [("04", "08", "06:30", None, None), ("11", "13", "06:30", None, None),
+                                 ("19", "22", "06:30", None, None), ("25", "28", "22:00", "Y", None)]

@@ -248,16 +248,19 @@ def test_E_multiple_shift_changes_with_custom_codes(api, tmp_path):
     rows = [r for r in run["plan"]["rows"] if r["employee_name"] == "Kavya Test"]
     got = [(r["new_shift"], r["start_date"], r["end_date"], r["login"], r["logout"], r["next_day_logout"]) for r in rows]
     assert got == [
-        ("M", "2027-01-01", "2027-01-10", "06:00", "14:00", False),
-        ("E", "2027-01-11", "2027-01-21", "14:00", "22:00", False),
-        ("N", "2027-01-22", "2027-01-31", "22:00", "06:00", True),      # crosses midnight -> Y
+        ("M", "2027-01-01", "2027-01-05", "06:00", "14:00", False),
+        ("M", "2027-01-08", "2027-01-10", "06:00", "14:00", False),
+        ("E", "2027-01-11", "2027-01-12", "14:00", "22:00", False),   # shift change without an off day
+        ("E", "2027-01-15", "2027-01-19", "14:00", "22:00", False),
+        ("N", "2027-01-22", "2027-01-26", "22:00", "06:00", True),      # crosses midnight -> Y
+        ("N", "2027-01-29", "2027-01-31", "22:00", "06:00", True),
     ]
-    assert all(r["weekly_off"] == ["Wednesday", "Thursday"] for r in rows)
-    assert run["stats"]["date_ranges"] == 3 and run["stats"]["rows_to_insert"] == 2
+    assert all(r["weekly_off"] == [] for r in rows)
+    assert run["stats"]["date_ranges"] == 6 and run["stats"]["rows_to_insert"] == 5
     res = approve(api, run)
     ws2 = download(api, res)["Sheet0"]
     k = rows_by_name(ws2, 2, 3)["Kavya Test"]
-    assert [ws2.cell(r, 11).value for r in k] == [None, None, "Y"]
+    assert [ws2.cell(r, 11).value for r in k] == [None, None, None, None, "Y", "Y"]
     assert len(rows_by_name(ws2, 2, 3)["Other Test"]) == 1
 
 
@@ -386,7 +389,7 @@ def test_H_rosterdata_with_different_formatting_is_preserved(api, tmp_path):
         assert sig(orig.cell(u_old, col)) == sig(out.cell(u_new, col))
     # updated employee: data written, row formatting kept, untouched 'Remarks' column kept
     h = names["Hana Test"][0]
-    assert out.cell(h, 3).value == "01/01/2027" and out.cell(h, 5).value == "13:30"
+    assert out.cell(h, 3).value == "03/01/2027" and out.cell(h, 5).value == "13:30"   # 01-02 are WO
     assert repr(out.cell(h, 2).font) == repr(orig.cell(5, 2).font) and out.cell(h, 9).value == "keep me"
     assert out.row_dimensions[h].height == orig.row_dimensions[5].height
 

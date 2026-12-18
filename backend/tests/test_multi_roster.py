@@ -167,10 +167,10 @@ def test_three_team_rosters_fill_one_template(api, tmp_path):
     assert emp["Hal Hart"]["status"] == "blocked"
     assert any("NOC Roster and AWS Roster files give different shifts" in b for b in emp["Hal Hart"]["blockers"])
     gina = [r for r in run["plan"]["rows"] if r["roster_name"] == "Gina Gray"]
-    # AWS gives 1-15 Jan, Zscaler 16-31 Jan; Friday/Saturday weekly offs belong to the surrounding range
-    assert [(g["new_shift"], g["start_date"], g["end_date"], g["weekly_off"]) for g in gina] == [
-        ("2S", "2027-01-01", "2027-01-16", ["Friday", "Saturday"]),
-        ("ZX", "2027-01-17", "2027-01-31", ["Friday", "Saturday"])]
+    # AWS gives 1-15 Jan, Zscaler 16-31 Jan; one row per block of working days, WO days are cut out
+    assert [(g["new_shift"], g["start_date"][8:], g["end_date"][8:], g["weekly_off"]) for g in gina] == [
+        ("2S", "03", "07", []), ("2S", "10", "14", []),
+        ("ZX", "17", "21", []), ("ZX", "24", "28", []), ("ZX", "31", "31", [])]
     assert run["can_approve"] and run["dry_run_validation"]["passed"], run["dry_run_validation"]
 
     res = approve(api, body, run, manual_matches=manual)
@@ -186,7 +186,7 @@ def test_three_team_rosters_fill_one_template(api, tmp_path):
     assert {(ws.cell(x, 7).value, ws.cell(x, 8).value, ws.cell(x, 11).value) for x in carol} == {("22:00", "07:00", "Y")}
     assert {(ws.cell(x, 7).value, ws.cell(x, 8).value, ws.cell(x, 11).value) for x in dave} == {("21:00", "06:00", "Y")}
     assert [(ws.cell(x, 7).value, ws.cell(x, 8).value, ws.cell(x, 11).value) for x in gina] == [
-        ("13:30", "22:30", None), ("14:00", "23:00", None)]
+        ("13:30", "22:30", None)] * 2 + [("14:00", "23:00", None)] * 3
     hal = rows_of(ws, "Hal Hart")
     assert len(hal) == 1 and all(ws.cell(hal[0], c).value is None for c in (3, 4, 7, 8))      # untouched
     other = rows_of(ws, "Unrelated Person")
