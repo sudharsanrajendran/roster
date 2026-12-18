@@ -32,7 +32,7 @@ noc-roster-automation/
 │       ├── utils/                files.py (safe uploads) · xlsx_safety.py · normalize.py
 │       └── services/
 │           ├── roster_parser.py        dynamic detection of the roster grid (no fixed sheet/row/column)
-│           ├── segmenter.py            employee days -> shift ranges (start/end)
+│           ├── segmenter.py            employee days -> shift ranges (start/end/weekly-off)
 │           ├── rosterdata_inspector.py dynamic detection of RosterData columns / rows / validations
 │           ├── matcher.py              employee matching (never auto-matches ambiguous names)
 │           ├── analysis.py planner.py  analysis + the change plan shown in the preview
@@ -115,7 +115,7 @@ Optional environment variables: `NOC_UPLOAD_DIR`, `NOC_OUTPUT_DIR`, `NOC_DATA_DI
 | LoginNoShow / LogoutNoShow | **left genuinely empty** (existing values removed; never `N`, `Y`, `0` or `FALSE`) |
 | NextDayLogout | **`Y` only for 3S night shift**; empty for 1S/2S; never `N` |
 | Dates / times | `dd/mm/yyyy` and `HH:mm` text, exactly like the template |
-| Weekly Off 1-3 | left blank: every row holds working days only, so weekly offs are not calculated |
+| Weekly Off 1-3 | full weekday names, only the weekday(s) that are off inside that date range |
 | Other employees | rows, values, styles and row heights unchanged |
 
 Seeded shift times (editable on *Shift Mapping*): **1S 06:30–15:30 · 2S 13:30–22:30 · 3S 22:00–07:00 (next day)**.
@@ -123,11 +123,10 @@ A shift code without times blocks the employee instead of guessing.
 
 ### How date ranges are calculated
 
-For each employee, one RosterData row = one run of **consecutive working days with the same shift code**.
-Any other day – weekly off (WO), comp off (CO), leave (PL, CL, SL …), holiday (HL / H), blank or unknown cells – is
-never written: it ends the current row and the next working day starts a new one. A change of shift also starts a new
-row. Example: `WO 3S WO WO 2S×5 WO WO 2S×5 WO WO 2S×5 WO WO HL 1S×5` gives rows 02–02 (3S), 05–09 (2S),
-12–16 (2S), 19–23 (2S), 27–31 (1S). Skipped leave, holiday, blank and unknown days are listed in the analysis. When an employee needs more ranges than rows, extra rows are inserted directly
+For each employee the roster day sequence is split into ranges in which **one shift** applies and the **weekly-off weekdays
+are consistent** (a weekday that is off in a range may not be a working day in the same range). One RosterData row = one
+range. Holidays, leave and blank days cannot be represented in RosterData: they are listed as *not covered* and flagged
+for manual review – nothing is invented. When an employee needs more ranges than rows, extra rows are inserted directly
 below the employee’s existing rows – only after you explicitly enable *Allow inserting extra rows* and only when a safety
 pre-check passes (no formulas/tables/merged cells below the data).
 
@@ -198,9 +197,9 @@ Results of the last run: `backend` **95 passed**; browser end-to-end **22/22 che
 * RosterData must be an **`.xlsx`** (`.xls` and `.xlsm` are rejected so that formatting can be guaranteed); a `.xls` roster needs LibreOffice on the server.
 * Roster layout supported: one row per employee, one column per day (any sheet/row/column position, any month-year, several month sheets).
   Other layouts need a different parser.
-* Holiday / leave / comp-off / weekly-off days are cut out of the rows; leave, holiday and blank days are listed in the analysis.
+* Holiday / leave / unassigned days have no representation in RosterData and are reported for manual handling.
 * The "no duplicate records" rule is interpreted as *no duplicate date-range rows per employee*; one employee may legitimately have several rows
-  (one per block of working days) – this is what the template’s From/To Date design expects.
+  (one per shift/weekly-off range) – this is what the template’s From/To Date design expects.
 * OpenPyXL stores text as inline strings (no `sharedStrings.xml`) – the file is valid and opens identically in Excel/LibreOffice.
   When rows are inserted, data-validation ranges that cover the insertion point grow by the number of inserted rows (the same as Excel does).
 * Sign-in: optional Microsoft Entra ID sign-in (on when the `VITE_AUTH_*` / `NOC_AUTH_*` settings are present – required for hosted use, see DEPLOYMENT.md section 3). Without them, e.g. on your own machine, there is no sign-in. All signed-in users share the same history and saved matches (no per-user separation).

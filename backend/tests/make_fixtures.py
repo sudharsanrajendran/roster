@@ -32,8 +32,8 @@ def expand(spec: str) -> list[str]:
 PATTERNS = {
     # 2S Sun-Thu with Fri/Sat off for three weeks, then 1S           -> 2 ranges
     "alice": "WO*2 2S*5 WO*2 2S*5 WO*2 2S*5 WO*2 1S*5 WO*2 1S",
-    # night shift every day of the month (no off day)                -> 1 range
-    "bob": "3S*31",
+    # night shift, Fri/Sat off, whole month                         -> 1 range
+    "bob": "WO*2 3S*5 WO*2 3S*5 WO*2 3S*5 WO*2 3S*5 WO*2 3S",
     # 1S then 3S, weekly-off pattern changes once                    -> 3 ranges
     "carol": "2S*2 WO*2 1S*3 WO*2 1S*5 WO*2 1S*5 WO*2 3S*5 WO*2 3S",
     # holiday and a leave day (cannot be expressed in RosterData)
