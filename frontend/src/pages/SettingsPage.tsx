@@ -236,10 +236,6 @@ export default function SettingsPage() {
                     label="Analyze & Update: add the extra rows a shift change needs (only when the workbook passes the safety check; you still approve the preview)"
                   />
                   <FormControlLabel
-                    control={<Switch checked={form.general_shift_unrostered} onChange={(e) => setForm({ ...form, general_shift_unrostered: e.target.checked })} />}
-                    label="Employees in RosterData who are in none of the uploaded rosters get the general shift 2S (Saturday/Sunday off) for the roster period"
-                  />
-                  <FormControlLabel
                     control={<Switch checked={form.default_allow_row_insertion} onChange={(e) => setForm({ ...form, default_allow_row_insertion: e.target.checked })} />}
                     label="Step-by-step pages: allow inserting extra rows by default"
                   />

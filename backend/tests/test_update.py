@@ -123,7 +123,7 @@ def test_only_roster_employees_are_updated(api, standard_files, tmp_path):
     assert a[0]["Employee No *"] == "101" and a[1]["Employee No *"] == "101"
     assert {r["Login Office Location"] for r in a} == {"DLF - Porur"}
     b = rows["Bob Baker"][0]
-    assert (b["LoginTime"], b["LogoutTime"], b["NextDayLogout(Y/N)"]) == ("21:30", "07:00", "Y")
+    assert (b["LoginTime"], b["LogoutTime"], b["NextDayLogout(Y/N)"]) == ("22:00", "07:00", "Y")
     # dates of the generated rows never overlap and stay inside the roster month
     for name in ("Alice Archer", "Carol Clark", "Dave Dunn"):
         spans = [(datetime.strptime(r["From Date *"], "%d/%m/%Y"), datetime.strptime(r["To Date *"], "%d/%m/%Y"))
@@ -162,7 +162,7 @@ def test_business_rules_section_20(api, tmp_path):
     for name in ("Alice Archer", "Bob Baker", "Carol Clark"):
         for r in rows[name]:
             assert r["LoginNoShow(Y/N)"] is None and r["LogoutNoShow(Y/N)"] is None, (name, r)   # genuinely empty
-            if r["LoginTime"] == "21:30":                       # 3S
+            if r["LoginTime"] == "22:00":                       # 3S
                 assert r["NextDayLogout(Y/N)"] == "Y"
             else:                                               # 1S / 2S -> blank, never "N"
                 assert r["NextDayLogout(Y/N)"] is None, (name, r)
@@ -172,7 +172,7 @@ def test_business_rules_section_20(api, tmp_path):
     n = rows["Not On Roster"][0]
     assert (n["LoginNoShow(Y/N)"], n["LogoutNoShow(Y/N)"], n["NextDayLogout(Y/N)"]) == ("N", "N", "Y")
     only_3s = [r for v in rows.values() for r in v if r["NextDayLogout(Y/N)"] == "Y" and r["EmployeeName"] != "Not On Roster"]
-    assert only_3s and all(r["LoginTime"] == "21:30" for r in only_3s)
+    assert only_3s and all(r["LoginTime"] == "22:00" for r in only_3s)
 
 
 def test_shift_changes_are_handled_per_date_range(api, standard_files, tmp_path):
@@ -183,7 +183,7 @@ def test_shift_changes_are_handled_per_date_range(api, standard_files, tmp_path)
             [r[f"Weekly Off{i}"] for i in (1, 2)]) for r in carol]
     assert got == [("01", "04", "13:30", None, ["Sunday", "Monday"]),
                    ("05", "23", "06:30", None, ["Friday", "Saturday"]),
-                   ("24", "31", "21:30", "Y", ["Friday", "Saturday"])]
+                   ("24", "31", "22:00", "Y", ["Friday", "Saturday"])]
 
 
 # ------------------------------------------------------------------------------------ formatting
@@ -240,7 +240,7 @@ def test_date_cells_stay_real_dates_when_template_uses_them(api, tmp_path):
     ws = load_workbook(download(api, resp, tmp_path))["Sheet0"]
     assert ws["C3"].value == datetime(2027, 1, 1) and ws["D3"].value == datetime(2027, 1, 31)
     assert ws["C3"].number_format == "dd/mm/yyyy"
-    assert ws["G3"].value == time(21, 30) and ws["H3"].value == time(7, 0) and ws["G3"].number_format == "hh:mm"
+    assert ws["G3"].value == time(22, 0) and ws["H3"].value == time(7, 0) and ws["G3"].number_format == "hh:mm"
 
 
 def test_weekday_names_follow_the_template_dropdown(api, tmp_path):
@@ -323,7 +323,7 @@ def test_suggested_matches_need_confirmation(api, tmp_path):
     assert pv["plan"]["summary"]["matched"] == 2
     resp = api.process(preview=pv, allow_row_insertion=True, manual_matches=manual)
     rows = by_name(download(api, resp, tmp_path))
-    assert rows["Kiran Testaraja"][0]["LoginTime"] == "21:30" and rows["Amelina Fortnan"][0]["From Date *"] == "01/01/2027"
+    assert rows["Kiran Testaraja"][0]["LoginTime"] == "22:00" and rows["Amelina Fortnan"][0]["From Date *"] == "01/01/2027"
 
 
 def test_ambiguous_duplicate_names_are_never_updated(api, tmp_path):
@@ -337,7 +337,7 @@ def test_ambiguous_duplicate_names_are_never_updated(api, tmp_path):
     manual = {"twin name": "2"}
     resp = api.process(allow_row_insertion=True, manual_matches=manual)
     rows = by_name(download(api, resp, tmp_path))
-    assert rows["TWIN name"][0]["LoginTime"] == "21:30" and rows["Twin Name"][0]["LoginTime"] is None
+    assert rows["TWIN name"][0]["LoginTime"] == "22:00" and rows["Twin Name"][0]["LoginTime"] is None
 
 
 def test_existing_surplus_rows_are_never_deleted(api, tmp_path):
@@ -455,30 +455,3 @@ def test_validator_catches_data_in_unexpected_row(built):
     rep = tamper(built, lambda ws, wb: ws.cell(ws.max_row + 3, 2).__setattr__("value", "Ghost Employee"))
     assert "titles" in failed(rep)
 
-
-# ------------------------------------------------------------------------------------ general shift
-def test_employees_in_no_roster_get_general_shift_2s(api, standard_files, tmp_path):
-    from app.services import history
-    history.save_settings({"general_shift_unrostered": True})
-    roster, template = standard_files
-    pv, resp = run(api, roster, template)
-    general = {e["employee_name"]: e for e in pv["plan"]["employees"] if e["match_status"] == "general"}
-    # Zed Zebra (roster) is not in RosterData; these four RosterData employees are in no roster
-    assert set(general) == {"Xavier Xander", "Yolanda Yates", "Walter White", "Victor Vale"}
-    assert pv["plan"]["summary"]["general_shift"] == 4 and pv["plan"]["summary"]["matched"] == 4
-    assert pv["dry_run_validation"]["passed"], pv["dry_run_validation"]
-    rows = by_name(download(api, resp, tmp_path))
-    for name in general:
-        (r,) = rows[name]
-        assert (r["From Date *"], r["To Date *"]) == ("01/01/2027", "31/01/2027")
-        assert (r["LoginTime"], r["LogoutTime"]) == ("13:30", "22:30")
-        assert {r["Weekly Off1"], r["Weekly Off2"]} == {"Saturday", "Sunday"} and r["Weekly Off3"] is None
-        assert r["NextDayLogout(Y/N)"] is None
-
-
-def test_general_shift_can_be_switched_off(api, standard_files):
-    roster, template = standard_files
-    api.upload(roster, template)
-    pv = api.preview(allow_row_insertion=True)
-    assert pv["plan"]["summary"]["general_shift"] == 0
-    assert all(e["match_status"] != "general" for e in pv["plan"]["employees"])

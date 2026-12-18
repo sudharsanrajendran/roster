@@ -124,7 +124,6 @@ const MATCH: Record<MatchStatus, { label: string; color: ChipProps['color'] }> =
   suggested: { label: 'Confirm suggestion', color: 'warning' },
   ambiguous: { label: 'Ambiguous', color: 'warning' },
   saved: { label: 'Saved match', color: 'success' },
-  general: { label: 'Not in roster - 2S', color: 'info' },
   not_found: { label: 'Not found', color: 'error' },
   ignored: { label: 'Ignored', color: 'default' },
 };

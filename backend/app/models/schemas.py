@@ -52,7 +52,6 @@ class SettingsRequest(BaseModel):
     output_retention_days: int | None = None
     default_allow_row_insertion: bool | None = None
     auto_insert_rows: bool | None = None
-    general_shift_unrostered: bool | None = None
     next_day_logout_rule: str | None = None
     night_shift_codes: list[str] | None = None
     next_day_logout_value: str | None = None

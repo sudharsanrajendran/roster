@@ -44,7 +44,7 @@ def preview(req: PreviewRequest) -> dict[str, Any]:
             try:
                 res = apply_updates(ctx.rd_path, out, ctx.rd, plan["updates"])
                 rep = validate_workbooks(ctx.rd_path, out, ctx.rd, res, ctx.shift_map,
-                                         {e["key"]: e for e in ctx.employees + plan["_general_employees"]},
+                                         {e["key"]: e for e in ctx.employees},
                                          [u["roster_key"] for u in plan["updates"]])
                 dry = rep.to_api()
             except AppError as exc:
@@ -53,7 +53,7 @@ def preview(req: PreviewRequest) -> dict[str, Any]:
                                    "details": [exc.message]}]}
     return {
         "ready": ctx.ready, "blockers": ctx.blockers,
-        "plan": {k: v for k, v in plan.items() if k not in ("updates", "_general_employees")},
+        "plan": {k: v for k, v in plan.items() if k not in ("updates",)},
         "dry_run_validation": dry,
         "analysis_issues": ctx.global_issues,
     }
@@ -89,7 +89,7 @@ def process(req: ProcessRequest) -> dict[str, Any]:
     try:
         res = apply_updates(ctx.rd_path, out_path, ctx.rd, plan["updates"])
         report = validate_workbooks(ctx.rd_path, out_path, ctx.rd, res, ctx.shift_map,
-                                    {e["key"]: e for e in ctx.employees + plan["_general_employees"]},
+                                    {e["key"]: e for e in ctx.employees},
                                     [u["roster_key"] for u in plan["updates"]])
     except Exception as exc:
         out_path.unlink(missing_ok=True)
@@ -165,7 +165,7 @@ def _dry_run(ctx: AnalysisContext, plan: dict[str, Any]) -> dict[str, Any] | Non
         try:
             res = apply_updates(ctx.rd_path, out, ctx.rd, plan["updates"])
             rep = validate_workbooks(ctx.rd_path, out, ctx.rd, res, ctx.shift_map,
-                                     {e["key"]: e for e in ctx.employees + plan["_general_employees"]},
+                                     {e["key"]: e for e in ctx.employees},
                                      [u["roster_key"] for u in plan["updates"]])
             return rep.to_api()
         except AppError as exc:
@@ -260,9 +260,7 @@ def auto_run(req: AutoRunRequest) -> dict[str, Any]:
         step("Identify shift codes", "warning" if (unknown or unmapped) else "done",
              f"{len(codes)} code(s)" + (f"; needs review: {', '.join(unknown + unmapped)}" if unknown or unmapped else "")),
         step("Match employees", "done" if matched else "warning",
-             f"{len(matched)} of {len(ctx.employees)} matched" + (f"; {len(review)} need review" if review else "")
-             + (f"; {plan['summary']['general_shift']} RosterData employee(s) not in any roster get general shift 2S"
-                if plan["summary"]["general_shift"] else "")),
+             f"{len(matched)} of {len(ctx.employees)} matched" + (f"; {len(review)} need review" if review else "")),
         step("Reuse saved approved mappings", "done",
              f"{n_saved} saved match(es) applied" + (f", {n_id} matched by employee ID" if n_id else "")),
         step("Identify date ranges", "done" if date_ranges else "warning", f"{date_ranges} date range(s)"),
@@ -303,8 +301,7 @@ def auto_run(req: AutoRunRequest) -> dict[str, Any]:
             "roster_files": len(ctx.sources),
             "multi_team_employees": sum(1 for e in ctx.employees if e.get("multi_team")),
             "employees_selected": len(selected),
-            "employees_skipped": len(ctx.employees) - sum(1 for e in selected if e["match_status"] != "general"),
-            "general_shift_employees": plan["summary"]["general_shift"],
+            "employees_skipped": len(ctx.employees) - len(selected),
             "date_ranges": date_ranges,
             "validation_errors": (dry["failed"] if dry else 0) + len(ctx.blockers),
             "rows_to_update": plan["summary"]["rows_to_update"], "rows_to_insert": plan["summary"]["rows_to_insert"],
@@ -312,7 +309,7 @@ def auto_run(req: AutoRunRequest) -> dict[str, Any]:
         "review": review,
         "rosterdata_employees": [{"employee_key": e["key"], "employee_no": e["employee_no"], "name": e["name"]}
                                  for e in rd.employees],
-        "plan": {k: v for k, v in plan.items() if k not in ("updates", "_general_employees")},
+        "plan": {k: v for k, v in plan.items() if k != "updates"},
         "dry_run_validation": dry,
         "issues": ctx.global_issues,
     }

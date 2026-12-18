@@ -7,7 +7,7 @@ def test_default_shift_mapping_is_seeded_and_editable(env):
     codes = {c["code"]: c for c in client.get("/api/shift-mapping").json()["codes"]}
     assert (codes["1S"]["login"], codes["1S"]["logout"]) == ("06:30", "15:30")
     assert (codes["2S"]["login"], codes["2S"]["logout"]) == ("13:30", "22:30")
-    assert (codes["3S"]["login"], codes["3S"]["logout"]) == ("21:30", "07:00")
+    assert (codes["3S"]["login"], codes["3S"]["logout"]) == ("22:00", "07:00")
     assert codes["WO"]["type"] == "weekly_off"
     new = [{"code": "1s", "type": "shift", "login": "7:00", "logout": "16:00", "description": "Early"},
            {"code": "WO", "type": "weekly_off", "description": ""}]

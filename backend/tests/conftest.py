@@ -16,7 +16,6 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app.config import settings  # noqa: E402
 from app.main import app  # noqa: E402
-from app.services import history  # noqa: E402
 from make_fixtures import PATTERNS, build_roster, build_template  # noqa: E402
 
 
@@ -27,8 +26,6 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "output_dir", tmp_path / "outputs")
     monkeypatch.setattr(settings, "data_dir", tmp_path / "data")
     settings.ensure_dirs()
-    # most tests check that only roster employees are written; the general-shift tests switch this on
-    history.save_settings({"general_shift_unrostered": False})
     with TestClient(app) as client:
         yield client, tmp_path
 
