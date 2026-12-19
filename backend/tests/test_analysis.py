@@ -142,12 +142,16 @@ def test_same_shift_stays_one_range_when_only_the_weekly_off_changes():
     assert one.notes and "kept in one row" in one.notes[0] and s.issues
 
 
-def test_holiday_leave_and_unknown_codes_inside_a_shift_stay_in_one_row_and_are_reported():
-    d = seg(PATTERNS["dave"])
-    assert [r.shift for r in d.ranges] == ["2S"]                       # no extra row for the leave day
-    assert {(x.d, x.kind) for x in d.ranges[0].exceptions} >= {(date(2027, 1, 11), "leave")}
-    assert any(x.kind == "holiday" for x in d.uncovered)               # leading holiday: outside any row
-    assert any("11/01 (CL)" in i["message"] for i in d.issues)
+def test_leave_and_holiday_cut_the_row_unknown_codes_stay_inside():
+    d = seg(PATTERNS["dave"])     # H WO 2S*5 WO*2 2S CL 2S*3 ...
+    assert [(r[0], r[1], r[2]) for r in fmt(d)] == [("2S", "01-02", "01-10"), ("2S", "01-12", "01-31")]
+    assert {(x.d.day, x.kind) for x in d.uncovered} == {(1, "holiday"), (11, "leave")}
+    for code in ("SL", "CL", "PL", "CO", "H", "HL"):
+        # SL on 04/01: the row ends on 03/01 and the next row starts on 05/01
+        r = seg(f"2S*3 {code} 2S*3")
+        assert [(x[1], x[2]) for x in fmt(r)] == [("01-01", "01-03"), ("01-05", "01-07")], code
+    w = seg("2S*3 WO 2S*3")       # a weekly off does not cut the row
+    assert [(x[1], x[2]) for x in fmt(w)] == [("01-01", "01-07")]
     e = seg(PATTERNS["erin"])
     assert len(e.ranges) == 1 and any(x.code == "XX" for x in e.ranges[0].exceptions)
 

@@ -101,9 +101,9 @@ def test_only_roster_employees_are_updated(api, standard_files, tmp_path):
     pv, resp = run(api, roster, template)
     out = download(api, resp, tmp_path)
     body = resp.json()
-    # Alice 2 rows, Bob 1, Carol 3 (shift changes 2S -> 1S -> 3S), Dave 1 (leave inside the same shift: no extra row)
-    assert body["summary"]["employees_updated"] == 4 and body["summary"]["rows_inserted"] == 3
-    assert body["summary"]["total_records_processed"] == 7 and body["summary"]["validation_errors"] == 0
+    # Alice 2 rows, Bob 1, Carol 3 (shift changes 2S -> 1S -> 3S), Dave 2 (the CL day on 11/01 cuts the row)
+    assert body["summary"]["employees_updated"] == 4 and body["summary"]["rows_inserted"] == 4
+    assert body["summary"]["total_records_processed"] == 8 and body["summary"]["validation_errors"] == 0
     rows = by_name(out)
     orig = by_name(template)
     # people who are not on the roster: every cell identical
@@ -113,7 +113,7 @@ def test_only_roster_employees_are_updated(api, standard_files, tmp_path):
     # Zed Zebra is on the roster but not in RosterData: nothing was created for him
     assert "Zed Zebra" not in rows
     # no duplicate employee records: Alice has exactly 2 rows (2 shift ranges), Bob 1
-    assert len(rows["Alice Archer"]) == 2 and len(rows["Bob Baker"]) == 1 and len(rows["Carol Clark"]) == 3 and len(rows["Dave Dunn"]) == 1
+    assert len(rows["Alice Archer"]) == 2 and len(rows["Bob Baker"]) == 1 and len(rows["Carol Clark"]) == 3 and len(rows["Dave Dunn"]) == 2
     a = rows["Alice Archer"]
     assert (a[0]["From Date *"], a[0]["To Date *"], a[0]["LoginTime"], a[0]["LogoutTime"]) == \
            ("01/01/2027", "23/01/2027", "13:30", "22:30")
@@ -133,12 +133,12 @@ def test_only_roster_employees_are_updated(api, standard_files, tmp_path):
         assert spans[0][0] >= datetime(2027, 1, 1) and spans[-1][1] <= datetime(2027, 1, 31)
 
 
-def test_leave_inside_the_same_shift_does_not_add_a_row(api, standard_files, tmp_path):
+def test_leave_day_ends_the_row_and_the_next_day_starts_a_new_one(api, standard_files, tmp_path):
     roster, template = standard_files
     _, resp = run(api, roster, template)
     rows = by_name(download(api, resp, tmp_path))["Dave Dunn"]
     spans = [(r["From Date *"], r["To Date *"]) for r in rows]
-    assert spans == [("02/01/2027", "31/01/2027")]      # 01/01 = H stays outside; 11/01 = CL kept in the 2S row
+    assert spans == [("02/01/2027", "10/01/2027"), ("12/01/2027", "31/01/2027")]   # 01/01 = H, 11/01 = CL: no row
 
 
 def test_business_rules_section_20(api, tmp_path):
@@ -265,12 +265,11 @@ def test_row_insertion_must_be_approved(api, standard_files):
     pv = api.preview(allow_row_insertion=False)
     st = {e["roster_name"]: e for e in pv["plan"]["employees"]}
     assert st["Bob Baker"]["status"] == "ready"                 # one range = one existing row
-    assert st["Dave Dunn"]["status"] == "ready"                 # same shift all month (with a leave day) = one row
-    for name in ("Alice Archer", "Carol Clark"):                 # their shift changes -> extra rows needed
+    for name in ("Alice Archer", "Carol Clark", "Dave Dunn"):    # shift change / leave day -> extra rows needed
         assert st[name]["status"] == "blocked" and "approve row insertion" in st[name]["blockers"][0]
     resp = api.process(preview=pv, allow_row_insertion=False)
     body = resp.json()
-    assert body["success"] and body["summary"]["employees_updated"] == 2 and body["summary"]["rows_inserted"] == 0
+    assert body["success"] and body["summary"]["employees_updated"] == 1 and body["summary"]["rows_inserted"] == 0
 
 
 def test_formulas_block_row_insertion(api, tmp_path):

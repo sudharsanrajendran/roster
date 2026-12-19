@@ -13,8 +13,10 @@ Rules (never inventing dates):
    off-days directly before a block that fit its pattern are pulled into it.
 3. Days that cannot be expressed (holidays, leave, unknown codes, blank cells, off-days that fit no
    range) are reported as ``uncovered`` and surfaced as warnings; nothing is invented for them.
-4. A new row is only needed when the shift changes: consecutive blocks of the *same* shift (split by
-   leave, holidays, blank cells or a changed weekly-off day) are combined into one range. The days inside
+4. A new row is needed when the shift changes, and after leave (SL, CL, PL, CO ...) or a holiday
+   (H, HL ...): those days are never inside a row - e.g. SL on 04/01 ends the row on 03/01 and the
+   next row starts on 05/01. Blocks of the *same* shift split only by weekly offs, blank cells or a
+   changed weekly-off day are combined into one range. The days inside
    it that differ from what the row states are kept as ``exceptions`` and reported, never hidden.
 5. A shift worked on one single day only gets its own one-day row, without the weekly offs around it.
 """
@@ -25,6 +27,10 @@ from datetime import date, timedelta
 from typing import Any
 
 from .shift_mapping import ShiftMap, norm_code
+
+# leave (SL, CL, PL, CO ...) and holidays (H, HL ...) are never inside a row: the row ends the day
+# before and the next working day starts a new row
+CUTTING_KINDS = ("leave", "holiday")
 
 DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
@@ -121,7 +127,8 @@ def segment(days: list[Day]) -> Segmentation:
     for r in raw:
         prev = merged[-1] if merged else None
         if prev and prev["shift"] == r["shift"] and all(
-                _consecutive(days[x].d, days[x + 1].d) for x in range(prev["e"], r["s"])):
+                _consecutive(days[x].d, days[x + 1].d) for x in range(prev["e"], r["s"])) and not any(
+                days[x].kind in CUTTING_KINDS for x in range(prev["e"] + 1, r["s"])):
             prev["e"] = r["e"]
             prev["parts"] += 1
         else:

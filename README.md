@@ -125,8 +125,9 @@ A shift code without times blocks the employee instead of guessing.
 
 For each employee the roster day sequence is split into ranges in which **one shift** applies and the **weekly-off weekdays
 are consistent** (a weekday that is off in a range may not be a working day in the same range). One RosterData row = one
-range. Holidays, leave and blank days cannot be represented in RosterData: they are listed as *not covered* and flagged
-for manual review – nothing is invented. When an employee needs more ranges than rows, extra rows are inserted directly
+range. Leave (SL, CL, PL, CO …) and holiday (H, HL …) days are never inside a row: the row ends the day before
+and the next working day starts a new row (SL on 04/01 → row ends 03/01, next row starts 05/01). Weekly offs do not
+cut a row. Skipped leave / holiday / blank days are listed as *not covered* – nothing is invented. When an employee needs more ranges than rows, extra rows are inserted directly
 below the employee’s existing rows – only after you explicitly enable *Allow inserting extra rows* and only when a safety
 pre-check passes (no formulas/tables/merged cells below the data).
 
