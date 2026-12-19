@@ -19,6 +19,7 @@ Rules (never inventing dates):
    changed weekly-off day are combined into one range. The days inside
    it that differ from what the row states are kept as ``exceptions`` and reported, never hidden.
 5. A shift worked on one single day only gets its own one-day row, without the weekly offs around it.
+6. The first row of the month starts on the first working day; WO / leave days before it are left out.
 """
 from __future__ import annotations
 
@@ -114,8 +115,12 @@ def segment(days: list[Day]) -> Segmentation:
         i = end + 1
 
     # pull directly-preceding off-days (not yet covered) into the following range when they fit
+    # the first row of the month always starts on the first working day: off / leave days at the start of
+    # the month are left out (k == 0 is skipped)
     for k, r in enumerate(raw):
-        lower = raw[k - 1]["e"] if k else -1
+        if k == 0:
+            continue
+        lower = raw[k - 1]["e"]
         while (r["s"] - 1 > lower and days[r["s"] - 1].kind == "weekly_off"
                and _consecutive(days[r["s"] - 1].d, days[r["s"]].d)
                and days[r["s"] - 1].d.weekday() not in r["work"]):

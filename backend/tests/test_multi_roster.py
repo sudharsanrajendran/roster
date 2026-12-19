@@ -169,7 +169,7 @@ def test_three_team_rosters_fill_one_template(api, tmp_path):
     gina = [r for r in run["plan"]["rows"] if r["roster_name"] == "Gina Gray"]
     # AWS gives 1-15 Jan, Zscaler 16-31 Jan; Friday/Saturday weekly offs belong to the surrounding range
     assert [(g["new_shift"], g["start_date"], g["end_date"], g["weekly_off"]) for g in gina] == [
-        ("2S", "2027-01-01", "2027-01-16", ["Friday", "Saturday"]),
+        ("2S", "2027-01-03", "2027-01-16", ["Friday", "Saturday"]),
         ("ZX", "2027-01-17", "2027-01-31", ["Friday", "Saturday"])]
     assert run["can_approve"] and run["dry_run_validation"]["passed"], run["dry_run_validation"]
 

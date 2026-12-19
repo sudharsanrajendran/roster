@@ -122,8 +122,8 @@ def fmt(s):
 
 def test_shift_change_creates_ranges():
     s = seg(PATTERNS["alice"])
-    assert fmt(s) == [("2S", "01-01", "01-23", ["Friday", "Saturday"]), ("1S", "01-24", "01-31", ["Friday", "Saturday"])]
-    assert not s.uncovered
+    assert fmt(s) == [("2S", "01-03", "01-23", ["Friday", "Saturday"]), ("1S", "01-24", "01-31", ["Friday", "Saturday"])]
+    assert [x.d.day for x in s.uncovered] == [1, 2]          # month-start weekly offs are left out
 
 
 def test_weekly_off_pattern_change_splits_range():
@@ -144,8 +144,8 @@ def test_same_shift_stays_one_range_when_only_the_weekly_off_changes():
 
 def test_leave_and_holiday_cut_the_row_unknown_codes_stay_inside():
     d = seg(PATTERNS["dave"])     # H WO 2S*5 WO*2 2S CL 2S*3 ...
-    assert [(r[0], r[1], r[2]) for r in fmt(d)] == [("2S", "01-02", "01-10"), ("2S", "01-12", "01-31")]
-    assert {(x.d.day, x.kind) for x in d.uncovered} == {(1, "holiday"), (11, "leave")}
+    assert [(r[0], r[1], r[2]) for r in fmt(d)] == [("2S", "01-03", "01-10"), ("2S", "01-12", "01-31")]
+    assert {(x.d.day, x.kind) for x in d.uncovered} == {(1, "holiday"), (2, "weekly_off"), (11, "leave")}
     for code in ("SL", "CL", "PL", "CO", "H", "HL"):
         # SL on 04/01: the row ends on 03/01 and the next row starts on 05/01
         r = seg(f"2S*3 {code} 2S*3")
@@ -161,11 +161,14 @@ def test_a_shift_change_always_starts_a_new_row():
     assert [r.shift for r in s.ranges] == ["2S", "3S", "2S"]
 
 
-def test_leading_weekly_offs_only_included_when_consistent():
+def test_month_start_off_days_are_left_out_of_the_first_row():
     s = seg("WO*4 2S*5 WO*2 2S*5 WO*2 2S*5 WO*2 2S*5 WO*1")   # Fri Sat Sun Mon off, then Tue-Sat work
     first = s.ranges[0]
-    assert first.start == date(2027, 1, 3) and first.weekly_off_names == ["Sunday", "Monday"]
-    assert [x.d.day for x in s.uncovered][:2] == [1, 2]
+    assert first.start == date(2027, 1, 5) and first.weekly_off_names == ["Sunday", "Monday"]
+    assert [x.d.day for x in s.uncovered][:4] == [1, 2, 3, 4]
+    # later rows may still start on a weekly off (only the start of the month is trimmed)
+    t = seg("WO 2S*5 SL WO 1S*5 WO*2 1S*5 WO*2 1S*5 WO*2 1S*2")
+    assert [(r.shift, r.start.day) for r in t.ranges] == [("2S", 2), ("1S", 8)]
 
 
 def test_gap_in_dates_breaks_ranges():
@@ -241,7 +244,7 @@ def test_api_analysis_of_standard_files(api, standard_files):
     a = api.analyze()
     assert a["ready"] and not a["blockers"]
     emps = {e["name"]: e for e in a["roster"]["employees"]}
-    assert rng(emps["Alice Archer"]) == [("2S", "01-01", "01-23", ["Friday", "Saturday"]),
+    assert rng(emps["Alice Archer"]) == [("2S", "01-03", "01-23", ["Friday", "Saturday"]),
                                          ("1S", "01-24", "01-31", ["Friday", "Saturday"])]
     assert len(emps["Bob Baker"]["ranges"]) == 1 and emps["Bob Baker"]["ranges"][0]["next_day_logout"] is True
     assert a["rosterdata"]["required_missing"] == [] and a["rosterdata"]["employee_count"] == 8

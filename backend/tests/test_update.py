@@ -116,7 +116,7 @@ def test_only_roster_employees_are_updated(api, standard_files, tmp_path):
     assert len(rows["Alice Archer"]) == 2 and len(rows["Bob Baker"]) == 1 and len(rows["Carol Clark"]) == 3 and len(rows["Dave Dunn"]) == 2
     a = rows["Alice Archer"]
     assert (a[0]["From Date *"], a[0]["To Date *"], a[0]["LoginTime"], a[0]["LogoutTime"]) == \
-           ("01/01/2027", "23/01/2027", "13:30", "22:30")
+           ("03/01/2027", "23/01/2027", "13:30", "22:30")
     assert (a[1]["From Date *"], a[1]["To Date *"], a[1]["LoginTime"], a[1]["LogoutTime"]) == \
            ("24/01/2027", "31/01/2027", "06:30", "15:30")
     assert [a[0][f"Weekly Off{i}"] for i in (1, 2, 3)] == ["Friday", "Saturday", None]
@@ -138,7 +138,7 @@ def test_leave_day_ends_the_row_and_the_next_day_starts_a_new_one(api, standard_
     _, resp = run(api, roster, template)
     rows = by_name(download(api, resp, tmp_path))["Dave Dunn"]
     spans = [(r["From Date *"], r["To Date *"]) for r in rows]
-    assert spans == [("02/01/2027", "10/01/2027"), ("12/01/2027", "31/01/2027")]   # 01/01 = H, 11/01 = CL: no row
+    assert spans == [("03/01/2027", "10/01/2027"), ("12/01/2027", "31/01/2027")]   # 01/01 = H, 11/01 = CL: no row
 
 
 def test_business_rules_section_20(api, tmp_path):
@@ -238,7 +238,7 @@ def test_date_cells_stay_real_dates_when_template_uses_them(api, tmp_path):
                                                      "LoginTime": time(9, 0), "LogoutTime": time(18, 0)}})
     _, resp = run(api, roster, template)
     ws = load_workbook(download(api, resp, tmp_path))["Sheet0"]
-    assert ws["C3"].value == datetime(2027, 1, 1) and ws["D3"].value == datetime(2027, 1, 31)
+    assert ws["C3"].value == datetime(2027, 1, 3) and ws["D3"].value == datetime(2027, 1, 31)
     assert ws["C3"].number_format == "dd/mm/yyyy"
     assert ws["G3"].value == time(22, 0) and ws["H3"].value == time(7, 0) and ws["G3"].number_format == "hh:mm"
 
@@ -322,7 +322,7 @@ def test_suggested_matches_need_confirmation(api, tmp_path):
     assert pv["plan"]["summary"]["matched"] == 2
     resp = api.process(preview=pv, allow_row_insertion=True, manual_matches=manual)
     rows = by_name(download(api, resp, tmp_path))
-    assert rows["Kiran Testaraja"][0]["LoginTime"] == "22:00" and rows["Amelina Fortnan"][0]["From Date *"] == "01/01/2027"
+    assert rows["Kiran Testaraja"][0]["LoginTime"] == "22:00" and rows["Amelina Fortnan"][0]["From Date *"] == "03/01/2027"
 
 
 def test_ambiguous_duplicate_names_are_never_updated(api, tmp_path):

@@ -386,7 +386,7 @@ def test_H_rosterdata_with_different_formatting_is_preserved(api, tmp_path):
         assert sig(orig.cell(u_old, col)) == sig(out.cell(u_new, col))
     # updated employee: data written, row formatting kept, untouched 'Remarks' column kept
     h = names["Hana Test"][0]
-    assert out.cell(h, 3).value == "01/01/2027" and out.cell(h, 5).value == "13:30"
+    assert out.cell(h, 3).value == "03/01/2027" and out.cell(h, 5).value == "13:30"   # 01-02 are WO
     assert repr(out.cell(h, 2).font) == repr(orig.cell(5, 2).font) and out.cell(h, 9).value == "keep me"
     assert out.row_dimensions[h].height == orig.row_dimensions[5].height
 
