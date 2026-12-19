@@ -31,6 +31,7 @@ import {
 import Grid from '@mui/material/Grid2';
 import PlayArrowIcon from '@mui/icons-material/PlayCircleFilledWhiteOutlined';
 import DownloadIcon from '@mui/icons-material/Download';
+import NextMonthIcon from '@mui/icons-material/EventRepeat';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import CheckIcon from '@mui/icons-material/CheckCircle';
 import WarnIcon from '@mui/icons-material/WarningAmber';
@@ -43,7 +44,7 @@ import { useWorkflow } from '../hooks/useWorkflow';
 import { usePageMemory } from '../hooks/usePageMemory';
 import { api, errorMessage, errorStatus } from '../services/api';
 import { fmtDate } from '../services/format';
-import type { AutoRunResponse, AutoStep, ProcessResult, ReviewItem, StepStatus } from '../types';
+import type { AutoRunResponse, AutoStep, NextMonthFile, ProcessResult, ReviewItem, StepStatus } from '../types';
 
 const IGNORE = '__ignore__';
 const STEP_LABELS = [
@@ -110,6 +111,8 @@ export default function AutomationPage() {
   const [ignored, setIgnored] = usePageMemory<Record<string, string>>('auto.ignored', {});
   const [choice, setChoice] = usePageMemory<Record<string, string>>('auto.choice', {});
   const [result, setResult] = usePageMemory<ProcessResult | null>('auto.result', null);
+  const [nextMonth, setNextMonth] = usePageMemory<NextMonthFile[] | null>('auto.nextMonth', null);
+  const [nextBusy, setNextBusy] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [notice, setNotice] = usePageMemory<string | null>('auto.notice', null);
   const [filesKey, setFilesKey] = usePageMemory<string | null>('auto.files', null);
@@ -127,6 +130,7 @@ export default function AutomationPage() {
     setIgnored({});
     setChoice({});
     setResult(null);
+    setNextMonth(null);
     setError(null);
     setNotice(null);
     setPhase('idle');
@@ -136,6 +140,19 @@ export default function AutomationPage() {
   useEffect(() => () => {
     if (timer.current) window.clearInterval(timer.current);
   }, []);
+
+  async function createNextMonth() {
+    if (!w.roster) return;
+    setNextBusy(true);
+    try {
+      const ids = [w.roster.file_id, ...w.extraRosters.map((f) => f.file_id)];
+      setNextMonth((await api.nextMonthRoster(ids)).files);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setNextBusy(false);
+    }
+  }
 
   function body(manual: Record<string, string> = ignored) {
     return {
@@ -153,6 +170,7 @@ export default function AutomationPage() {
     setError(null);
     setNotice(null);
     setResult(null);
+    setNextMonth(null);
     setPhase('running');
     setTick(0);
     if (timer.current) window.clearInterval(timer.current);
@@ -635,6 +653,7 @@ export default function AutomationPage() {
               {result.summary.rows_inserted} row(s) inserted · {result.summary.employees_skipped} skipped ·{' '}
               {result.summary.validation_errors} validation error(s)
             </Typography>
+            <Stack direction="row" gap={2} flexWrap="wrap" alignItems="center">
             {result.success && result.file_id && (
               <Button
                 variant="contained"
@@ -647,6 +666,49 @@ export default function AutomationPage() {
               >
                 DOWNLOAD UPDATED ROSTERDATA EXCEL
               </Button>
+            )}
+            {result.success && (
+              <Button
+                variant="outlined"
+                size="large"
+                color="primary"
+                startIcon={nextBusy ? <CircularProgress size={18} /> : <NextMonthIcon />}
+                disabled={nextBusy}
+                onClick={() => void createNextMonth()}
+                sx={{ px: 3, py: 1.5, fontSize: 15, fontWeight: 700 }}
+                data-testid="next-month-button"
+              >
+                CREATE NEXT MONTH SHIFT ROSTER
+              </Button>
+            )}
+            </Stack>
+            {nextMonth && (
+              <Stack gap={1} mt={2} data-testid="next-month-files">
+                <Typography variant="subtitle2">Next month shift roster - one file per uploaded roster</Typography>
+                {nextMonth.map((f) =>
+                  f.error ? (
+                    <Alert key={f.source_filename} severity="error">{f.source_filename}: {f.error}</Alert>
+                  ) : (
+                    <Stack key={f.file_id} direction={{ xs: 'column', sm: 'row' }} gap={1.5} alignItems={{ sm: 'center' }}>
+                      <Button
+                        variant="contained"
+                        startIcon={<DownloadIcon />}
+                        onClick={() => api.download(f.file_id!, f.filename!).catch((e) => setError(errorMessage(e)))}
+                        sx={{ textTransform: 'none', fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}
+                      >
+                        {f.filename}
+                      </Button>
+                      <Typography variant="body2" color="text.secondary">
+                        {f.month} · {f.employees} employee(s) · weekly rotation {f.rotation?.replace(/ -> /g, ' → ')}
+                        {f.fixed ? ` · ${f.fixed} kept on their single shift` : ''}
+                      </Typography>
+                    </Stack>
+                  ),
+                )}
+                <Typography variant="caption" color="text.secondary">
+                  Weekly offs stay on the same weekdays; leave and holidays are not copied. Please review the roster before sharing it.
+                </Typography>
+              </Stack>
             )}
             <Typography variant="caption" display="block" color="text.secondary" mt={1.5}>
               The original upload was not changed. Previous outputs stay available on the Processing History page.

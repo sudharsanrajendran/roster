@@ -7,6 +7,7 @@ import type {
   Health,
   HistoryResponse,
   MatchResponse,
+  NextMonthFile,
   PreviewResponse,
   ProcessResult,
   RosterDataOverride,
@@ -131,6 +132,10 @@ export const api = {
   },
   async health(): Promise<Health> {
     return (await http.get<Health>('/api/health', { timeout: 8000 })).data;
+  },
+  /** Next month's shift roster: one workbook per uploaded team roster, never combined. */
+  async nextMonthRoster(rosterFileIds: string[]): Promise<{ files: NextMonthFile[] }> {
+    return (await http.post<{ files: NextMonthFile[] }>('/api/next-month-roster', { roster_file_ids: rosterFileIds }, { timeout: 120_000 })).data;
   },
   /** Downloads a generated workbook through the browser (errors are surfaced as messages). */
   async download(fileId: string, filename: string): Promise<void> {

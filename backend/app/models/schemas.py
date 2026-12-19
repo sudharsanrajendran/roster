@@ -20,6 +20,11 @@ class AnalyzeRequest(BaseModel):
     roster_mappings: dict[str, dict[str, dict[str, Any]]] | None = None
 
 
+class NextMonthRequest(BaseModel):
+    # the uploaded team rosters; each one gives its own next-month roster file
+    roster_file_ids: list[str] = Field(min_length=1, max_length=20)
+
+
 class MatchRequest(AnalyzeRequest):
     # roster key -> RosterData employee key, or "__ignore__"
     manual_matches: dict[str, str] | None = None

@@ -273,6 +273,20 @@ export interface ProcessSummary {
   validation_errors: number;
   validation_warnings: number;
 }
+/** One next-month shift roster, generated per uploaded team roster. */
+export interface NextMonthFile {
+  source_filename: string;
+  file_id?: string;
+  filename?: string;
+  month?: string;
+  employees?: number;
+  rotated?: number;
+  fixed?: number;
+  offs_only?: number;
+  rotation?: string;
+  error?: string;
+}
+
 export interface ProcessResult {
   success: boolean;
   file_id: string | null;
