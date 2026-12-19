@@ -47,6 +47,9 @@ import { fmtDate } from '../services/format';
 import type { AutoRunResponse, AutoStep, NextMonthFile, ProcessResult, ReviewItem, StepStatus } from '../types';
 
 const IGNORE = '__ignore__';
+// "Create next month shift roster" is switched off for now (the backend route is commented out too).
+const NEXT_MONTH_ENABLED = false;
+
 const STEP_LABELS = [
   'Read both workbooks',
   'Identify workbook structure',
@@ -667,7 +670,7 @@ export default function AutomationPage() {
                 DOWNLOAD UPDATED ROSTERDATA EXCEL
               </Button>
             )}
-            {result.success && (
+            {NEXT_MONTH_ENABLED && result.success && (
               <Button
                 variant="outlined"
                 size="large"
@@ -682,7 +685,7 @@ export default function AutomationPage() {
               </Button>
             )}
             </Stack>
-            {nextMonth && (
+            {NEXT_MONTH_ENABLED && nextMonth && (
               <Stack gap={1} mt={2} data-testid="next-month-files">
                 <Typography variant="subtitle2">Next month shift roster - one file per uploaded roster</Typography>
                 {nextMonth.map((f) =>

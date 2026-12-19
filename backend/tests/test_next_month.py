@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import io
+
+import pytest
 from datetime import date
 
 from openpyxl import load_workbook
@@ -45,6 +47,9 @@ def test_someone_without_working_days_only_keeps_weekly_offs():
     assert how == "offs_only" and codes == [None] * 28
 
 
+_OFF = pytest.mark.skip(reason="next-month roster route is switched off for now")
+
+
 def _make(api, paths):
     ids = []
     for p in paths:
@@ -63,6 +68,7 @@ def _download(api, f):
     return load_workbook(io.BytesIO(r.content))
 
 
+@_OFF
 def test_two_team_rosters_give_two_separate_files_in_the_same_layout(api, tmp_path):
     aws = build_aws_like(tmp_path / "AWS_shift Roster.xlsx", [
         ("CASH AWS", "Sathish Test", 9000000001, "HL WO WO PL 2S*3 PL WO WO 2S*5 WO WO 2S*5 WO WO 2S HL 2S*3 WO WO"),
@@ -95,6 +101,7 @@ def test_two_team_rosters_give_two_separate_files_in_the_same_layout(api, tmp_pa
     assert [c.value for c in wb2["Feb"][4][1:3]] == ["1S", "1S"]
 
 
+@_OFF
 def test_february_to_march_adds_the_extra_day_columns(api, tmp_path):
     feb = build_roster(tmp_path / "Feb.xlsx", {"Kavi Test": "2S*28"}, month=2, year=2027, sheet_name="Feb")
     f = _make(api, [feb])[0]
@@ -106,6 +113,7 @@ def test_february_to_march_adds_the_extra_day_columns(api, tmp_path):
     assert ws.cell(4, 32).border.left.style == ws.cell(4, 29).border.left.style
 
 
+@_OFF
 def test_december_rolls_over_to_january_of_next_year(api, tmp_path):
     dec = build_roster(tmp_path / "Dec.xlsx", {"Kavi Test": "1S*5 WO*2 " * 4 + "1S*3"}, month=12, year=2027,
                        sheet_name="Dec")

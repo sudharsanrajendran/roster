@@ -19,12 +19,14 @@ def process(req: ProcessRequest):
     return processor.process(req)
 
 
-@router.post("/next-month-roster")
-def next_month_roster(req: NextMonthRequest):
-    """Create next month's shift roster from each uploaded roster - one workbook per team, never combined."""
-    for fid in req.roster_file_ids:
-        check_id(fid)
-    return next_month.generate(req.roster_file_ids)
+# "Create next month shift roster" is switched off for now (kept for later). To turn it back on, remove the
+# comment marks below and set NEXT_MONTH_ENABLED = true in frontend/src/pages/AutomationPage.tsx.
+# @router.post("/next-month-roster")
+# def next_month_roster(req: NextMonthRequest):
+#     """Create next month's shift roster from each uploaded roster - one workbook per team, never combined."""
+#     for fid in req.roster_file_ids:
+#         check_id(fid)
+#     return next_month.generate(req.roster_file_ids)
 
 
 @router.get("/download/{file_id}")
